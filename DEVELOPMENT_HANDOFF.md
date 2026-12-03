@@ -70,3 +70,51 @@ Plan reconciliation and remaining implementation work:
 - No disposable MySQL or PostgreSQL service, client binary, or local Docker image was available in this environment; no database image was pulled and no external database was contacted.
 - The authoritative configuration reference, classroom example, hosting/security guidance, and upgrade checklist are now centralized and packaged where applicable. Long workflow manuals retain contextual repeated snippets; compare them against `CONFIGURATION.md` whenever defaults change.
 - Provider deployments (cPanel, Render, Windows/IIS or equivalent), provider Redis TLS/authentication/topology, and deployment-specific proxy, storage, backup, CDN, filesystem/ACL, and CORS behavior remain unverified. No deployment, merge, or publication was performed.
+
+## Capability coverage checkpoint (`adaeb1b0382bc90b945f39838740ad39313ffe09`)
+
+This checkpoint implements and documents the reusable configuration and
+security capabilities that can be verified without provider services.
+
+- `DATABASE_URL` now supports SQLite, PostgreSQL, and MySQL URL forms. Explicit
+  `DB_*` values take precedence over URL components; PostgreSQL `sslmode`,
+  MySQL CA/cert/key/charset, and connect timeouts are mapped to Django
+  `OPTIONS`. A SQLite `:memory:` regression test protects disposable tests.
+- Redis configuration now exposes a key prefix, socket connect/read timeouts,
+  and health-check interval. Unit tests cover the mapping and the isolated
+  Redis suite covers actual limiter operation, cross-IP identifier limits,
+  outage policy, and concurrency.
+- Added configurable `Permissions-Policy`, `mark_private_response()` cache
+  controls, upload body/field/file limits, exact production-host validation,
+  session/CSRF lifetime controls, and legacy PBKDF2-SHA1 read compatibility.
+  Tests cover these settings and private-response headers; callers still own
+  object authorization.
+- Private filesystem behavior remains package-owned and tested. S3-compatible
+  object storage, PWA/service-worker/push, WebSocket protocol/authentication,
+  and bucket/CDN/ACL behavior are intentionally consumer/deployment-owned.
+- Human and AI-agent docs now point to packaged `CONFIGURATION.md` as the
+  authoritative reference and separate Linux/Nginx, Windows/IIS, cPanel,
+  Render, and Docker guidance. No separate portable skill package is included.
+  API/session examples pass checks, migration checks, and WSGI/ASGI imports.
+
+Verification after this checkpoint:
+
+- `.venv/bin/python -m pytest -q`: **49 passed, 4 skipped** (the skips are
+  opt-in Redis tests when no service URL is supplied).
+- Temporary isolated Redis 7 Alpine container on `127.0.0.1:6385`:
+  **53 passed**; the container was removed after the run. This is not a
+  production Redis verification.
+- `.venv/bin/ruff check .` and `git diff --check`: passed.
+- API and session examples: `manage.py check`,
+  `makemigrations --check --dry-run`, `migrate --check`, and WSGI/ASGI
+  imports passed.
+- `python -m build` produced wheel and sdist; an isolated `pip install
+  --no-deps` of the wheel confirmed `CONFIGURATION.md`, `HOSTING.md`, the
+  classroom environment example, both sample projects, and `auth/api_keys.py`.
+- Disposable MySQL/PostgreSQL migration tests remain unavailable: no local
+  service, Docker image, client binary, or Python driver was present. No
+  production or external database was contacted.
+
+The working tree was reviewed for secrets and generated artifacts before the
+checkpoint. Only placeholder credentials/URLs in examples and test fixtures
+are present. The branch remains unmerged; nothing was deployed or published.
