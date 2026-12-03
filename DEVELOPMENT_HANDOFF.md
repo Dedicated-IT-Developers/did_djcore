@@ -174,3 +174,32 @@ Confirmed findings fixed in this checkpoint:
 - Removed a pre-existing extra blank line at EOF in `tests/test_api_keys.py`
   so `git diff --check origin/main..HEAD` is clean. Final release-review
   checkpoint: `e8f9183e7c262f7d9aff048ad45e733ea0746d66`.
+
+## Disposable database and cache-policy checkpoint (`81c6fb8bc268b1d76332cdf7c2f9fe9f00f4405c`)
+
+- Added `tests/test_disposable_database_migration.py`, an opt-in integration
+  test for PostgreSQL and MySQL/MariaDB. It requires both
+  `DID_DJCORE_RUN_DB_INTEGRATION=1` and
+  `DID_DJCORE_DISPOSABLE_DB_ACK=I-ACKNOWLEDGE-DISPOSABLE-DB`, rejects hosts
+  other than localhost/127.0.0.1/::1, creates a unique database through an
+  admin URL, runs the old-package API consumer and current package against
+  that same database, verifies migration records, existing password hashes,
+  users, package/API-key tables, authentication, and API login, then drops
+  only its generated database in `finally`.
+- No PostgreSQL/MariaDB/MySQL image, service, listener, or Python driver was
+  available here. Both integration tests therefore skipped; no external or
+  production database was contacted. `guided_docs/HOSTING.md` contains exact
+  local Docker, driver-install, environment, and pytest commands for running
+  each test against a disposable service.
+- Private-response cache semantics are now explicit: `private, no-store`
+  prevents storage; `private, max-age=N` permits only private-cache storage
+  until expiry; `private, no-cache` permits private storage but requires
+  revalidation before reuse. The builder and runtime helper reject `public`,
+  `s-maxage`, and values lacking a private/no-store/no-cache directive.
+  Regression tests cover public, shared, and missing-private directives.
+- Verification after this checkpoint: `.venv/bin/python -m pytest -q` **53
+  passed, 6 skipped**; `.venv/bin/ruff check .` and `git diff --check` passed;
+  API/session example checks and WSGI/ASGI imports passed; wheel/sdist build
+  and isolated wheel installation passed with the updated docs, examples,
+  and test module packaged. The 6 skips are the 4 opt-in Redis tests plus the
+  2 opt-in disposable database tests.
