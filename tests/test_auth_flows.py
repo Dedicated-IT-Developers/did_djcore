@@ -267,6 +267,86 @@ def test_documented_identifier_profile_spans_different_client_ips():
     assert responses[20].status_code == 429
 
 
+def test_classroom_profile_allows_100_valid_users_across_session_and_api():
+    users = [
+        make_user(email=f"classroom-user-{index}@example.com")
+        for index in range(100)
+    ]
+    classroom_core = {
+        "PUBLIC_ORIGIN": "http://testserver",
+        "AUTH_LOGIN_RATE": "120/m",
+        "AUTH_REGISTER_RATE": "120/m",
+        "AUTH_LOGIN_IDENTIFIER_RATE": "20/m",
+        "AUTH_REGISTER_IDENTIFIER_RATE": "5/h",
+    }
+    classroom_drf = {
+        "DEFAULT_THROTTLE_RATES": {
+            "api_login": "120/min",
+            "api_register": "120/min",
+        }
+    }
+    with override_settings(
+        CORE_CONFIG={"CORE": classroom_core},
+        REST_FRAMEWORK=classroom_drf,
+        MAILERS={
+            "default": {
+                "BACKEND": "django.core.mail.backends.locmem.EmailBackend",
+                "OPTIONS": {},
+            }
+        },
+    ):
+        session_logins = [
+            Client().post(
+                reverse("core_auth:login"),
+                {"email": user.email, "password": "A-long-test-password-123!"},
+                REMOTE_ADDR="198.51.100.50",
+            )
+            for user in users
+        ]
+        api_logins = [
+            APIClient().post(
+                "/api/auth/login/",
+                {"email": user.email, "password": "A-long-test-password-123!"},
+                format="json",
+                REMOTE_ADDR="198.51.100.51",
+            )
+            for user in users
+        ]
+        session_registrations = [
+            Client().post(
+                reverse("core_auth:register"),
+                {
+                    "email": f"classroom-session-{index}@example.com",
+                    "first_name": "Classroom",
+                    "last_name": "User",
+                    "password1": "A-long-test-password-123!",
+                    "password2": "A-long-test-password-123!",
+                },
+                REMOTE_ADDR="198.51.100.52",
+            )
+            for index in range(100)
+        ]
+        api_registrations = [
+            APIClient().post(
+                "/api/auth/register/",
+                {
+                    "email": f"classroom-api-{index}@example.com",
+                    "first_name": "Classroom",
+                    "last_name": "User",
+                    "password": "A-long-test-password-123!",
+                },
+                format="json",
+                REMOTE_ADDR="198.51.100.53",
+            )
+            for index in range(100)
+        ]
+
+    assert [response.status_code for response in session_logins] == [302] * 100
+    assert [response.status_code for response in api_logins] == [200] * 100
+    assert [response.status_code for response in session_registrations] == [302] * 100
+    assert [response.status_code for response in api_registrations] == [201] * 100
+
+
 def _distinct_users(count=100):
     return [
         make_user(email=f"limit-user-{index}@example.com")

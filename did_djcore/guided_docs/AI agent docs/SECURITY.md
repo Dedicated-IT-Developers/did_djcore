@@ -124,6 +124,14 @@ identifier budget to limit password guessing. Login responses are intentionally
 generic for invalid and inactive accounts; registration, reset, and activation
 resend responses must remain neutral so they cannot be used for enumeration.
 
+For a controlled classroom/shared-network burst, `CONFIGURATION.md` documents
+an optional 120-per-minute package and DRF profile with 20% headroom for 100
+distinct valid users in one fixed minute. It assumes one request per user and
+shared Redis across workers. Higher network limits improve legitimate shared-IP
+throughput but increase the blast radius of automated guessing and registration
+floods; retain the cross-IP identifier budgets and tune the profile to the
+deployment's capacity and abuse model.
+
 ## Redis
 
 The package supports Redis-backed functionality.

@@ -46,6 +46,14 @@ email across different IPs. Tune both network layers together for a known
 high-volume network, keep identifier limits in place, and verify the effective
 limits from every web worker using the production cache service.
 
+For a controlled classroom or office onboarding burst of 100 distinct users
+within one minute, see `CONFIGURATION.md` for the optional 120-per-minute
+network/DRF profile. It assumes one valid request per user and 20% headroom;
+it is not a general production default. Higher network limits increase the
+blast radius of one-IP abuse and registration floods, so retain the
+cross-IP identifier budgets, require shared Redis, and tune using deployment
+capacity and abuse data.
+
 ## Proxy and private files
 
 Only set `CORE_TRUST_PROXY=true` when the immediate proxy network is known and

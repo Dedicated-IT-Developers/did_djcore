@@ -65,3 +65,34 @@ sanitizes forwarding headers.
 See `HOSTING.md` for deployment and upgrade checks. Provider deployments,
 provider Redis topology/TLS, and deployment-specific proxy, storage, ACL,
 backup, CDN, and CORS behavior require staging verification.
+
+## Optional classroom/shared-network profile
+
+The restrictive defaults above intentionally stop a single shared IP after a
+small number of attempts. For a controlled classroom, office onboarding, or
+exam lab that must admit 100 distinct users within one minute, a deployment
+owner may use this separate profile:
+
+```text
+AUTH_LOGIN_RATE=120/m
+AUTH_REGISTER_RATE=120/m
+AUTH_LOGIN_IDENTIFIER_RATE=20/m
+AUTH_REGISTER_IDENTIFIER_RATE=5/h
+API_LOGIN_RATE=120/min
+API_REGISTER_RATE=120/min
+CORE_ENABLE_REDIS=true
+CORE_REDIS_REQUIRED=true
+```
+
+The 120-per-minute network budgets provide 20% headroom for 100 users in one
+fixed window. The profile assumes one request per user, valid credentials or
+valid registration data, a trusted shared network, and a reachable shared
+Redis service across every worker. It does not raise the per-identifier
+budgets: repeated attempts against one email remain limited across IPs.
+
+This profile increases the burst an attacker can send through one IP and can
+increase resource use from automated registration or password guessing. Use
+it only for a known deployment, retain identifier limits, monitor Redis and
+application capacity, and tune the values to the actual traffic and abuse
+model. The repository's classroom test proves local behavior; it is not a
+capacity guarantee for a provider deployment.

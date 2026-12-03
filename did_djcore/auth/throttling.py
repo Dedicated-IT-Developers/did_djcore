@@ -1,9 +1,16 @@
+from rest_framework.settings import api_settings
 from rest_framework.throttling import SimpleRateThrottle
 
 
 
 class SafeRateThrottle(SimpleRateThrottle):
     fail_closed = True
+
+    def get_rate(self):
+        """Read throttle rates when instantiated, including test overrides."""
+        if not self.scope:
+            return None
+        return api_settings.DEFAULT_THROTTLE_RATES.get(self.scope)
 
     def allow_request(self, request, view):
         try:
