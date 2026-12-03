@@ -288,7 +288,7 @@ Confirmed findings fixed in this checkpoint:
   server 7.4.12 run passed **57 tests with 2 database-test skips**.
 - Release-candidate documentation/version checkpoint: `e240b8c633b8aa7ca17b2a56a62338eae110694f`.
 
-## Documentation and AI-agent readiness checkpoint (working tree changes after `8f24433`)
+## Documentation and AI-agent readiness checkpoint (`244ffcd`; recorded by the following handoff update)
 
 - Audited the implementation, packaged documentation, examples, and current
   links rather than treating labels as authoritative. The root README now has
