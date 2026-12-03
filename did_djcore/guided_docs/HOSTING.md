@@ -83,3 +83,48 @@ code before returning a file response.
 Provider behavior, existing-database upgrades, and real Redis behavior must be
 verified in a staging environment that matches the intended deployment. This
 repository does not deploy or publish releases.
+
+## Disposable PostgreSQL/MySQL migration tests
+
+The repository includes opt-in tests in
+`tests/test_disposable_database_migration.py`. They refuse non-local hosts and
+run only when `DID_DJCORE_RUN_DB_INTEGRATION=1` and
+`DID_DJCORE_DISPOSABLE_DB_ACK=I-ACKNOWLEDGE-DISPOSABLE-DB` are set. Each test
+creates a uniquely named database through the supplied local admin URL, runs
+the old-package API consumer and the current package against that same
+database, verifies users/password hashes/migration records/package tables and
+API login, then drops only its generated database in `finally`.
+
+Example local PostgreSQL run (never point this at a production host):
+
+```sh
+docker run --rm --name did-djcore-postgres-it \
+  -e POSTGRES_PASSWORD=local-only-password \
+  -p 127.0.0.1:55432:5432 -d postgres:16
+until docker exec did-djcore-postgres-it pg_isready -U postgres >/dev/null; do sleep 1; done
+python -m pip install 'psycopg[binary]'
+DID_DJCORE_RUN_DB_INTEGRATION=1 \
+DID_DJCORE_DISPOSABLE_DB_ACK=I-ACKNOWLEDGE-DISPOSABLE-DB \
+DID_DJCORE_POSTGRES_ADMIN_URL=postgresql://postgres:local-only-password@127.0.0.1:55432/postgres \
+  .venv/bin/python -m pytest -q tests/test_disposable_database_migration.py -k postgres
+docker rm -f did-djcore-postgres-it
+```
+
+Example local MariaDB run:
+
+```sh
+docker run --rm --name did-djcore-mariadb-it \
+  -e MARIADB_ROOT_PASSWORD=local-only-password \
+  -p 127.0.0.1:43306:3306 -d mariadb:11
+until docker exec did-djcore-mariadb-it mariadb-admin ping -uroot -plocal-only-password --silent; do sleep 1; done
+python -m pip install PyMySQL
+DID_DJCORE_RUN_DB_INTEGRATION=1 \
+DID_DJCORE_DISPOSABLE_DB_ACK=I-ACKNOWLEDGE-DISPOSABLE-DB \
+DID_DJCORE_MYSQL_ADMIN_URL=mysql://root:local-only-password@127.0.0.1:43306/ \
+  .venv/bin/python -m pytest -q tests/test_disposable_database_migration.py -k mysql
+docker rm -f did-djcore-mariadb-it
+```
+
+If a command is interrupted, verify and remove only the named disposable
+container. The test itself drops its generated database; it never drops a
+database named by the caller.

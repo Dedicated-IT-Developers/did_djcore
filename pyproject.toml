@@ -54,6 +54,9 @@ full = [
 DJANGO_SETTINGS_MODULE = "tests.settings"
 python_files = ["test_*.py", "*_test.py"]
 testpaths = ["tests"]
+markers = [
+    "integration: opt-in disposable external database integration test",
+]
 
 [tool.setuptools.packages.find]
 include = ["did_djcore*"]

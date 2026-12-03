@@ -282,11 +282,12 @@ def _safe_header_value(name: str, default: str) -> str:
 def _private_cache_control(name: str = "CORE_PRIVATE_RESPONSE_CACHE_CONTROL") -> str:
     value = _safe_header_value(name, "private, no-store")
     normalized = value.lower()
-    if "public" in normalized or not any(
-        token in normalized for token in ("private", "no-store", "no-cache")
-    ):
+    directives = {part.strip().split("=", 1)[0].strip() for part in normalized.split(",")}
+    if {"public", "s-maxage"} & directives or not {
+        "private", "no-store", "no-cache"
+    } & directives:
         raise ValueError(
-            f"{name} must include private, no-store, or no-cache and must not include public."
+            f"{name} must include private, no-store, or no-cache and must not include public or s-maxage."
         )
     return value
 

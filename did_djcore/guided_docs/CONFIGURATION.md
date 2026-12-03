@@ -93,6 +93,12 @@ holding application workers indefinitely.
 Use `mark_private_response(response)` for authorized private downloads; its
 `Cache-Control` value is configured with
 `CORE_PRIVATE_RESPONSE_CACHE_CONTROL` and defaults to `private, no-store`.
+The helper rejects `public` and `s-maxage` directives and requires a private
+or non-storing directive. `private, no-store` prevents storage; `private,
+max-age=30` permits only a private cache to store the response for 30 seconds;
+`private, no-cache` permits private storage but requires revalidation before
+reuse. The helper does not authorize the object or replace application-owned
+access checks.
 
 Global request limits are configurable with `MAX_UPLOAD_BYTES`,
 `MAX_MEMORY_UPLOAD_BYTES`, `MAX_UPLOAD_FIELDS`, and `MAX_UPLOAD_FILES`.

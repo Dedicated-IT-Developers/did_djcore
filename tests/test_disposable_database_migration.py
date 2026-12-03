@@ -1,0 +1,273 @@
+"""Opt-in migration tests for disposable local PostgreSQL and MySQL services.
+
+These tests deliberately require an explicit disposable flag and reject
+non-local hosts. They create one uniquely named database per test and drop
+only that database in a finally block.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import tarfile
+import uuid
+from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
+
+import pytest
+
+
+pytestmark = pytest.mark.integration
+
+
+def _integration_enabled() -> bool:
+    return os.getenv("DID_DJCORE_RUN_DB_INTEGRATION") == "1" and os.getenv(
+        "DID_DJCORE_DISPOSABLE_DB_ACK"
+    ) == "I-ACKNOWLEDGE-DISPOSABLE-DB"
+
+
+def _url(name: str) -> str | None:
+    value = os.getenv(name)
+    if not value:
+        return None
+    parsed = urlsplit(value)
+    if parsed.hostname not in {"localhost", "127.0.0.1", "::1"}:
+        pytest.fail(f"{name} must point to localhost/127.0.0.1/::1 only")
+    return value
+
+
+def _driver(kind: str):
+    if kind == "postgres":
+        try:
+            import psycopg  # type: ignore
+
+            return psycopg
+        except ImportError:
+            try:
+                import psycopg2  # type: ignore
+
+                return psycopg2
+            except ImportError:
+                pytest.skip("install psycopg[binary] or psycopg2 for PostgreSQL integration")
+    try:
+        import pymysql  # type: ignore
+
+        return pymysql
+    except ImportError:
+        try:
+            import MySQLdb  # type: ignore
+
+            return MySQLdb
+        except ImportError:
+            pytest.skip("install PyMySQL or mysqlclient for MySQL integration")
+
+
+def _database_name(kind: str) -> str:
+    prefix = "did_djcore_pg_" if kind == "postgres" else "did_djcore_mysql_"
+    return prefix + uuid.uuid4().hex[:12]
+
+
+def _replace_database(url: str, database: str) -> str:
+    parsed = urlsplit(url)
+    return urlunsplit((parsed.scheme, parsed.netloc, "/" + database, parsed.query, parsed.fragment))
+
+
+def _connect(kind: str, url: str):
+    driver = _driver(kind)
+    parsed = urlsplit(url)
+    if kind == "postgres":
+        if hasattr(driver, "connect"):
+            return driver.connect(url)
+    kwargs = {
+        "host": parsed.hostname,
+        "port": parsed.port,
+        "user": parsed.username,
+        "password": parsed.password,
+        "database": parsed.path.lstrip("/") or None,
+    }
+    if kind == "postgres":
+        return driver.connect(**{key: value for key, value in kwargs.items() if value is not None})
+    return driver.connect(**{key: value for key, value in kwargs.items() if value is not None})
+
+
+def _admin_url(kind: str, url: str) -> str:
+    parsed = urlsplit(url)
+    database = "postgres" if kind == "postgres" else ""
+    return urlunsplit((parsed.scheme, parsed.netloc, "/" + database, parsed.query, parsed.fragment))
+
+
+def _execute_admin(kind: str, url: str, statement: str) -> None:
+    connection = _connect(kind, _admin_url(kind, url))
+    try:
+        connection.autocommit = True
+        with connection.cursor() as cursor:
+            cursor.execute(statement)
+    finally:
+        connection.close()
+
+
+def _quote_identifier(kind: str, value: str) -> str:
+    if kind == "postgres":
+        return '"' + value.replace('"', '""') + '"'
+    return "`" + value.replace("`", "``") + "`"
+
+
+def _create_database(kind: str, url: str, name: str) -> None:
+    quoted = _quote_identifier(kind, name)
+    _execute_admin(kind, url, f"CREATE DATABASE {quoted}")
+
+
+def _drop_database(kind: str, url: str, name: str) -> None:
+    quoted = _quote_identifier(kind, name)
+    if kind == "postgres":
+        statement = f"DROP DATABASE IF EXISTS {quoted} WITH (FORCE)"
+    else:
+        statement = f"DROP DATABASE IF EXISTS {quoted}"
+    _execute_admin(kind, url, statement)
+
+
+def _consumer_environment(package_root: Path, consumer_root: Path, url: str, *, current: bool) -> dict[str, str]:
+    parsed = urlsplit(url)
+    environment = os.environ.copy()
+    environment.update(
+        {
+            "DJANGO_SETTINGS_MODULE": "config.settings",
+            "DJANGO_ENV": "test",
+            "SECRET_KEY": "disposable-db-migration-test-secret",
+            "ALLOWED_HOSTS": "testserver,localhost",
+            "CORE_ENABLE_API": "true",
+            "CORE_ENABLE_REDIS": "false",
+            "CORE_ENABLE_RATE_LIMITING": "false",
+            "CORE_PUBLIC_ORIGIN": "http://testserver",
+            "EMAIL_BACKEND": "django.core.mail.backends.locmem.EmailBackend",
+            "PYTHONPATH": os.pathsep.join((str(package_root), str(consumer_root))),
+        }
+    )
+    if current:
+        environment["DATABASE_URL"] = url
+        for name in ("DB_ENGINE", "DB_NAME", "DB_USER", "DB_PASSWORD", "DB_HOST", "DB_PORT"):
+            environment.pop(name, None)
+    else:
+        environment.update(
+            {
+                "DB_ENGINE": (
+                    "django.db.backends.postgresql"
+                    if parsed.scheme.startswith("postgres")
+                    else "django.db.backends.mysql"
+                ),
+                "DB_NAME": parsed.path.lstrip("/"),
+                "DB_USER": parsed.username or "",
+                "DB_PASSWORD": parsed.password or "",
+                "DB_HOST": parsed.hostname or "",
+                "DB_PORT": str(parsed.port or ""),
+            }
+        )
+    return environment
+
+
+def _run_consumer(consumer_root: Path, environment: dict[str, str], *arguments: str):
+    return subprocess.run(
+        [sys.executable, "manage.py", *arguments],
+        cwd=consumer_root,
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+@pytest.mark.parametrize(
+    ("kind", "url_name"),
+    (("postgres", "DID_DJCORE_POSTGRES_ADMIN_URL"), ("mysql", "DID_DJCORE_MYSQL_ADMIN_URL")),
+)
+def test_old_consumer_upgrades_on_disposable_server_database(tmp_path, kind, url_name):
+    if not _integration_enabled():
+        pytest.skip("set DID_DJCORE_RUN_DB_INTEGRATION=1 and DID_DJCORE_DISPOSABLE_DB_ACK")
+    admin_url = _url(url_name)
+    target_url_name = url_name.replace("_ADMIN_URL", "_URL")
+    target_template = _url(target_url_name) or admin_url
+    database = _database_name(kind)
+    target_url = _replace_database(target_template, database)
+    repository = Path(__file__).resolve().parents[1]
+    old_root = tmp_path / "old-package"
+    consumer_root = tmp_path / "consumer"
+    archive = tmp_path / "old-package.tar"
+
+    _driver(kind)
+    try:
+        _create_database(kind, admin_url, database)
+        with archive.open("wb") as stream:
+            subprocess.run(
+                ["git", "archive", "--format=tar", "origin/main"],
+                cwd=repository,
+                stdout=stream,
+                check=True,
+            )
+        old_root.mkdir()
+        with tarfile.open(archive) as package_archive:
+            package_archive.extractall(old_root, filter="data")
+        old_sample = old_root / "did_djcore" / "guided_docs" / "examples" / "API-sample"
+        shutil.copytree(old_sample, consumer_root)
+
+        old_environment = _consumer_environment(old_root, consumer_root, target_url, current=False)
+        migrated = _run_consumer(consumer_root, old_environment, "migrate", "--noinput")
+        assert migrated.returncode == 0, migrated.stdout + migrated.stderr
+        created = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                (
+                    "import django; django.setup(); "
+                    "from users.models import CustomUser; "
+                    "from did_djcore.models import PendingActivation; "
+                    "u=CustomUser.objects.create_user(email='db-upgrade@example.com', "
+                    "password='A-long-test-password-123!', first_name='DB', last_name='Upgrade', is_active=True); "
+                    "PendingActivation.objects.create(user=u); print(u.password)"
+                ),
+            ],
+            cwd=consumer_root,
+            env=old_environment,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert created.returncode == 0, created.stdout + created.stderr
+        old_hash = created.stdout.strip().splitlines()[-1]
+
+        current_environment = _consumer_environment(repository, consumer_root, target_url, current=True)
+        upgraded = _run_consumer(consumer_root, current_environment, "migrate", "--noinput")
+        assert upgraded.returncode == 0, upgraded.stdout + upgraded.stderr
+        verified = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                (
+                    "import json; import django; django.setup(); "
+                    "from django.contrib.auth import authenticate, get_user_model; "
+                    "from django.db import connection; "
+                    "from django.db.migrations.recorder import MigrationRecorder; "
+                    "from did_djcore.models import PendingActivation; "
+                    "from django.test import Client; "
+                    "u=get_user_model().objects.get(email='db-upgrade@example.com'); "
+                    f"assert u.password == {old_hash!r}; "
+                    "assert u.check_password('A-long-test-password-123!'); "
+                    "assert authenticate(email=u.email, password='A-long-test-password-123!'); "
+                    "assert connection.introspection.table_names(); "
+                    "assert 'django_project_core_settings_apikey' in connection.introspection.table_names(); "
+                    "assert ('django_project_core_settings', '0002_apikey') in MigrationRecorder(connection).applied_migrations(); "
+                    "assert PendingActivation.objects.filter(user_id=u.pk).exists(); "
+                    "r=Client().post('/api/auth/login/', data=json.dumps({'email':u.email,'password':'A-long-test-password-123!'}), content_type='application/json'); "
+                    "assert r.status_code == 200, r.content; assert 'access' in r.json()"
+                ),
+            ],
+            cwd=consumer_root,
+            env=current_environment,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert verified.returncode == 0, verified.stdout + verified.stderr
+    finally:
+        _drop_database(kind, admin_url, database)

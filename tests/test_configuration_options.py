@@ -74,12 +74,16 @@ def test_security_headers_and_private_cache_controls_are_configurable():
     assert "Cookie" in response["Vary"]
 
 
-def test_private_cache_controls_reject_public_or_shared_cache_values(monkeypatch):
-    monkeypatch.setenv("CORE_PRIVATE_RESPONSE_CACHE_CONTROL", "public, max-age=60")
+@pytest.mark.parametrize(
+    "value",
+    ("public, max-age=60", "private, s-maxage=60", "max-age=60"),
+)
+def test_private_cache_controls_reject_public_or_shared_cache_values(monkeypatch, value):
+    monkeypatch.setenv("CORE_PRIVATE_RESPONSE_CACHE_CONTROL", value)
     with pytest.raises(ValueError, match="must include"):
         build_settings()
 
-    with override_settings(CORE_PRIVATE_RESPONSE_CACHE_CONTROL="public, max-age=60"):
+    with override_settings(CORE_PRIVATE_RESPONSE_CACHE_CONTROL=value):
         with pytest.raises(ValueError, match="single-line private/no-cache"):
             mark_private_response(HttpResponse("secret"))
 
