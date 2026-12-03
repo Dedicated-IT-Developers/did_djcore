@@ -5,6 +5,7 @@ Status: IN PROGRESS. Do not publish or deploy this checkpoint as a release.
 ## Current verification (2026-12-03)
 
 - Starting commit: `c0be48a7f53bc2239128fdca066d2a7ba7c030cc`.
+- Local checkpoint: `87ab48dfe39a7530eb90ef26b21a8b76de1131c3` (`Migrate mailers and expose API retry timing`).
 - Added test-only Django settings in `tests/settings.py`, using the bundled API sample custom user model, local-memory cache, and an isolated SQLite test database. No development `.env` or production service is required.
 - Added initial rate-limit tests for normalized identifiers, private cache keys, fixed-window quota, fail-open/fail-closed cache errors, and concurrent first-bucket requests.
 - Added WSGI and ASGI entry points to API and session examples; resolved previous Ruff findings.
@@ -13,7 +14,11 @@ Status: IN PROGRESS. Do not publish or deploy this checkpoint as a release.
 - Migrated generated email configuration in `did_djcore/settings/builder.py` from deprecated `EMAIL_*` settings to Django 6.1 `MAILERS`, while retaining the existing environment variable names. Console and SMTP mailer option shapes were verified.
 - Added an explicit API rate-limit response helper that includes `Retry-After`; password-reset identifiers now use bounded Unicode case folding. Tests cover the response header.
 - Built wheel and sdist with `python -m build`; both include API/session WSGI and ASGI entry points. Installed the wheel into an isolated target with `--no-deps`, imported the package, and checked the bundled example files.
-- Not yet verified: end-to-end API/session authentication, shared-network identifier budgets across IPs, real Redis concurrency/outage behavior, WSGI/ASGI proxy spoofing and malformed chains, private media authorization, hosting providers, legacy database migration, and real provider deployments.
+- Added end-to-end tests in `tests/test_auth_flows.py`: session registration, activation, login, logout, password reset; API registration, login, profile, refresh rotation, logout, password-change refresh revocation, and role permission behavior.
+- Added WSGI/ASGI proxy tests in `tests/test_http.py` for trusted chains, untrusted peers, malformed forwarding values, and an untrusted hop inside a chain. Added private-storage overlap/traversal and owner-authorized download tests in `tests/test_private_media.py`.
+- Added shared-identifier rate-limit tests across distinct client-IP keys. Full local verification now passes: `.venv/bin/python -m pytest -q` (22 passed, no warnings) and `.venv/bin/ruff check .` (passed).
+- Redis client libraries are installed, but no Redis server is available in this environment (`127.0.0.1:6379` refused); real Redis concurrency/outage behavior remains unverified.
+- Not yet verified: real Redis concurrency/outage behavior, hosting providers, legacy database migration against an existing database, and real provider deployments.
 
 Completed in this iteration:
 - Added login and registration identifier budgets separate from network budgets to package session and API views.

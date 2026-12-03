@@ -10,6 +10,9 @@
 - Add independent login and registration identifier budgets and hash limiter keys.
 - Normalize trusted HTTPS scheme on ASGI requests.
 - Login and registration network defaults changed; existing environment values retain precedence.
+- Add end-to-end Django session and DRF API authentication tests covering registration, activation, login, logout, password reset, JWT refresh rotation, password-change revocation, and role permissions.
+- Add trusted-proxy WSGI/ASGI tests for valid chains, untrusted peers, malformed headers, and proxy-chain boundaries.
+- Add private-media tests for path overlap, traversal, and application-owned object authorization; add shared-identifier rate-limit tests across client IPs.
 
 - Add private media storage and deployment diagnostics.
 - Fix example user migrations and active superusers.

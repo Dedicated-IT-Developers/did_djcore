@@ -1,0 +1,177 @@
+from __future__ import annotations
+
+import pytest
+from django.contrib.auth import get_user_model
+from django.contrib.auth.tokens import default_token_generator
+from django.core.cache import cache
+from django.test import Client
+from django.urls import reverse
+from django.utils.http import urlsafe_base64_encode
+from django.utils.encoding import force_bytes
+from rest_framework.test import APIClient
+from did_djcore.auth.tokens import make_activation_token
+
+
+pytestmark = pytest.mark.django_db
+User = get_user_model()
+
+
+@pytest.fixture(autouse=True)
+def clear_cache():
+    cache.clear()
+    yield
+    cache.clear()
+
+
+def make_user(email="person@example.com", password="A-long-test-password-123!", **extra):
+    return User.objects.create_user(
+        email=email,
+        password=password,
+        first_name="Test",
+        last_name="Person",
+        is_active=True,
+        **extra,
+    )
+
+
+def test_session_registration_activation_login_and_logout():
+    client = Client()
+    response = client.post(
+        reverse("core_auth:register"),
+        {
+            "email": "New.User@example.com",
+            "first_name": "New",
+            "last_name": "User",
+            "password1": "A-long-test-password-123!",
+            "password2": "A-long-test-password-123!",
+        },
+    )
+    assert response.status_code == 302
+    user = User.objects.get(email="new.user@example.com")
+    assert not user.is_active
+
+    uid, token = make_activation_token(user)
+    response = client.get(reverse("core_auth:activate", kwargs={"uidb64": uid, "token": token}))
+    assert response.status_code == 302
+    user.refresh_from_db()
+    assert user.is_active
+
+    response = client.post(
+        reverse("core_auth:login"),
+        {"email": user.email, "password": "A-long-test-password-123!"},
+    )
+    assert response.status_code == 302
+    assert "_auth_user_id" in client.session
+
+    response = client.post(reverse("core_auth:logout"))
+    assert response.status_code == 302
+    assert "_auth_user_id" not in client.session
+
+
+def test_session_password_reset_changes_password():
+    user = make_user()
+    client = Client()
+    response = client.post(
+        reverse("core_auth:password_reset_request"),
+        {"email": user.email},
+    )
+    assert response.status_code == 302
+
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+    response = client.post(
+        reverse("core_auth:password_reset_confirm", kwargs={"uidb64": uid, "token": token}),
+        {
+            "new_password": "A-new-test-password-456!",
+            "confirm_password": "A-new-test-password-456!",
+        },
+    )
+    assert response.status_code == 302
+    user.refresh_from_db()
+    assert user.check_password("A-new-test-password-456!")
+
+
+def test_api_registration_login_profile_refresh_and_logout():
+    client = APIClient()
+    response = client.post(
+        "/api/auth/register/",
+        {
+            "email": "api.user@example.com",
+            "first_name": "API",
+            "last_name": "User",
+            "password": "A-long-test-password-123!",
+        },
+        format="json",
+    )
+    assert response.status_code == 201
+    user = User.objects.get(email="api.user@example.com")
+    user.is_active = True
+    user.save(update_fields=["is_active"])
+
+    response = client.post(
+        "/api/auth/login/",
+        {"email": user.email, "password": "A-long-test-password-123!"},
+        format="json",
+    )
+    assert response.status_code == 200
+    access, refresh = response.data["access"], response.data["refresh"]
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
+    response = client.get("/api/auth/profile/")
+    assert response.status_code == 200
+    assert response.data["email"] == user.email
+
+    client.credentials()
+    response = client.post("/api/auth/refresh/", {"refresh": refresh}, format="json")
+    assert response.status_code == 200
+    rotated_refresh = response.data["refresh"]
+    assert rotated_refresh != refresh
+
+    response = client.post("/api/auth/refresh/", {"refresh": refresh}, format="json")
+    assert response.status_code == 401
+
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
+    response = client.post("/api/auth/logout/", {"refresh": rotated_refresh}, format="json")
+    assert response.status_code == 200
+
+
+def test_api_password_change_revokes_existing_refresh_token():
+    user = make_user()
+    client = APIClient()
+    login = client.post(
+        "/api/auth/login/",
+        {"email": user.email, "password": "A-long-test-password-123!"},
+        format="json",
+    )
+    assert login.status_code == 200
+    access, refresh = login.data["access"], login.data["refresh"]
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
+    response = client.post(
+        "/api/auth/change-password/",
+        {
+            "current_password": "A-long-test-password-123!",
+            "new_password": "A-new-test-password-456!",
+        },
+        format="json",
+    )
+    assert response.status_code == 200
+    client.credentials()
+    response = client.post("/api/auth/refresh/", {"refresh": refresh}, format="json")
+    assert response.status_code == 401
+
+
+def test_api_role_permission_allows_admin_and_denies_regular_user():
+    regular = make_user(email="regular@example.com", role="customer")
+    admin = make_user(email="admin@example.com", role="admin")
+    client = APIClient()
+
+    for user, expected in ((regular, 403), (admin, 200)):
+        response = client.post(
+            "/api/auth/login/",
+            {"email": user.email, "password": "A-long-test-password-123!"},
+            format="json",
+        )
+        assert response.status_code == 200
+        client.credentials(HTTP_AUTHORIZATION=f"Bearer {response.data['access']}")
+        response = client.get("/api/auth/admin-only/")
+        assert response.status_code == expected
+        client.credentials()

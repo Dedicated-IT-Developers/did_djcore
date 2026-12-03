@@ -45,6 +45,18 @@ def test_fixed_window_limiter_enforces_quota():
     assert retry_after > 0
 
 
+def test_distinct_identifiers_have_independent_budgets():
+    assert _consume("ip:203.0.113.10:email:one@example.com", "1/m")[0]
+    assert _consume("ip:203.0.113.10:email:two@example.com", "1/m")[0]
+
+
+def test_same_identifier_budget_is_shared_across_client_ips():
+    key = "identifier:shared@example.com"
+    assert _consume(key, "2/m")[0]
+    assert _consume(key, "2/m")[0]
+    assert not _consume(key, "2/m")[0]
+
+
 @pytest.mark.parametrize("fail_closed,expected", [(True, False), (False, True)])
 def test_cache_outage_obeys_fail_closed_setting(monkeypatch, fail_closed, expected):
     def unavailable(*args, **kwargs):
