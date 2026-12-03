@@ -13,7 +13,7 @@ they make the remaining boundary clearer.
 | Requirement | Status | Evidence and remaining boundary |
 | --- | --- | --- |
 | Preserve package rename and original Django app/migration label | Implemented and tested | `did_djcore/migrations/`; `tests/test_consumer_upgrade.py` migrates a disposable old-package consumer and checks migration records. |
-| Upgrade legacy consumer data, passwords, and auth behavior | Implemented; SQLite tested, server databases opt-in/unavailable here | Disposable old `origin/main` API sample upgrade verifies password hash, authentication, package table, and API login. `tests/test_disposable_database_migration.py` provides local-only PostgreSQL and MySQL/MariaDB runs with unique database creation/cleanup; no drivers/services were available in this environment. |
+| Upgrade legacy consumer data, passwords, and auth behavior | Implemented; SQLite tested, server databases opt-in/unavailable here | Disposable old `origin/main` API sample upgrade verifies password hash, authentication, package table, and API login. `tests/test_disposable_database_migration.py` provides local-only PostgreSQL and MySQL/MariaDB runs with unique database creation/cleanup, localhost-only URLs, explicit disposable acknowledgement, and labeled-container verification; no server drivers/images were available in this environment. |
 | `DATABASE_URL` precedence and connection options | Implemented and unit-tested; provider compatibility pending | `settings/builder.py` parses SQLite/PostgreSQL/MySQL URLs; explicit `DB_*` values override URL components; PostgreSQL `sslmode`, MySQL CA/cert/key/charset, and connect timeout are mapped. No real MySQL/PostgreSQL service was available. |
 | Replace deprecated email settings with `MAILERS` | Implemented and tested | `did_djcore/settings/builder.py`, mailer regression test, and `tests/test_hosting_config.py`; no deprecation warnings in the local suite. |
 | Secure settings, HTTPS, cookies, HSTS, hosts, SMTP, and fail-closed Redis | Implemented and locally tested | `did_djcore/checks.py`, production settings subprocess check, and example `manage.py check --deploy` history. Provider secrets, TLS termination, and real service behavior remain unverified. |
@@ -39,6 +39,14 @@ they make the remaining boundary clearer.
 | API-key hashing, scopes, expiry, inactive owner, revocation, rotation | Implemented and tested | `tests/test_api_keys.py` covers consumer endpoint scope gates, expiry, revocation, inactive owners, one-time secret storage, and rotation replacement behavior. Issuance remains trusted application code by design; no management UI is provided. |
 | Human and AI-agent documentation consolidation | Implemented and locally checked; portable skill resource intentionally not included | `CONFIGURATION.md` is authoritative and linked from human/AI entry points; workflow snippets are labeled contextual and point back to the authority. `HOSTING.md`, security guidance, classroom profile, and package examples are aligned. A separate portable agent-skill package is not part of this distribution. |
 | Wheel/sdist and installed package contents | Implemented and tested | Builds and isolated installs pass; configuration and classroom example files are present. Repeat for release candidates. |
+
+Current-commit verification (`9de6aa8`, with the local safeguard changes pending):
+
+- Isolated Redis `redis:7-alpine`, Redis server `7.4.12`: **57 passed, 2 skipped**.
+- The skips are the opt-in PostgreSQL and MySQL/MariaDB migration tests; no
+  corresponding image, service, listener, or Python driver was available.
+- Wheel/sdist build and isolated wheel install passed; required packaged docs,
+  examples, and `auth/api_keys.py` were present.
 | Real provider deployment and existing production DB migration | Still unverified | No cPanel/Render/Windows/IIS deployment or production database was contacted. |
 | Disposable MySQL/PostgreSQL migration | Unavailable in this environment | No local service, client binary, or Docker image was available; no image was pulled and no external database was contacted. |
 

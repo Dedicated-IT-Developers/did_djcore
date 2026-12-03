@@ -38,6 +38,24 @@ def _url(name: str) -> str | None:
     return value
 
 
+def _require_disposable_container(kind: str) -> None:
+    name = os.getenv(f"DID_DJCORE_DISPOSABLE_{kind.upper()}_CONTAINER")
+    if not name:
+        pytest.skip(
+            f"set DID_DJCORE_DISPOSABLE_{kind.upper()}_CONTAINER to the labeled temporary container"
+        )
+    inspected = subprocess.run(
+        ["docker", "inspect", "--format", "{{index .Config.Labels \"did-djcore.disposable\"}}", name],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if inspected.returncode != 0 or inspected.stdout.strip() != "true":
+        pytest.fail(
+            f"refusing database test: {name!r} is not a running container labeled did-djcore.disposable=true"
+        )
+
+
 def _driver(kind: str):
     if kind == "postgres":
         try:
@@ -186,6 +204,8 @@ def test_old_consumer_upgrades_on_disposable_server_database(tmp_path, kind, url
     if not _integration_enabled():
         pytest.skip("set DID_DJCORE_RUN_DB_INTEGRATION=1 and DID_DJCORE_DISPOSABLE_DB_ACK")
     admin_url = _url(url_name)
+    if not admin_url:
+        pytest.skip(f"set {url_name} for the disposable local service")
     target_url_name = url_name.replace("_ADMIN_URL", "_URL")
     target_template = _url(target_url_name) or admin_url
     database = _database_name(kind)
@@ -195,6 +215,7 @@ def test_old_consumer_upgrades_on_disposable_server_database(tmp_path, kind, url
     consumer_root = tmp_path / "consumer"
     archive = tmp_path / "old-package.tar"
 
+    _require_disposable_container(kind)
     _driver(kind)
     try:
         _create_database(kind, admin_url, database)

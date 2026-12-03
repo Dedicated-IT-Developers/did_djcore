@@ -99,12 +99,14 @@ Example local PostgreSQL run (never point this at a production host):
 
 ```sh
 docker run --rm --name did-djcore-postgres-it \
+  --label did-djcore.disposable=true \
   -e POSTGRES_PASSWORD=local-only-password \
   -p 127.0.0.1:55432:5432 -d postgres:16
 until docker exec did-djcore-postgres-it pg_isready -U postgres >/dev/null; do sleep 1; done
 .venv/bin/python -m pip install 'psycopg[binary]'
 DID_DJCORE_RUN_DB_INTEGRATION=1 \
 DID_DJCORE_DISPOSABLE_DB_ACK=I-ACKNOWLEDGE-DISPOSABLE-DB \
+DID_DJCORE_DISPOSABLE_POSTGRES_CONTAINER=did-djcore-postgres-it \
 DID_DJCORE_POSTGRES_ADMIN_URL=postgresql://postgres:local-only-password@127.0.0.1:55432/postgres \
   .venv/bin/python -m pytest -q tests/test_disposable_database_migration.py -k postgres
 docker rm -f did-djcore-postgres-it
@@ -114,12 +116,14 @@ Example local MariaDB run:
 
 ```sh
 docker run --rm --name did-djcore-mariadb-it \
+  --label did-djcore.disposable=true \
   -e MARIADB_ROOT_PASSWORD=local-only-password \
   -p 127.0.0.1:43306:3306 -d mariadb:11
 until docker exec did-djcore-mariadb-it mariadb-admin ping -uroot -plocal-only-password --silent; do sleep 1; done
 .venv/bin/python -m pip install PyMySQL
 DID_DJCORE_RUN_DB_INTEGRATION=1 \
 DID_DJCORE_DISPOSABLE_DB_ACK=I-ACKNOWLEDGE-DISPOSABLE-DB \
+DID_DJCORE_DISPOSABLE_MYSQL_CONTAINER=did-djcore-mariadb-it \
 DID_DJCORE_MYSQL_ADMIN_URL=mysql://root:local-only-password@127.0.0.1:43306/ \
   .venv/bin/python -m pytest -q tests/test_disposable_database_migration.py -k mysql
 docker rm -f did-djcore-mariadb-it

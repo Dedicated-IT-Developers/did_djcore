@@ -31,6 +31,7 @@
 - Centralize configuration, hosting, private-media, object-storage, PWA/WebSocket, and platform guidance in the packaged human and AI-agent documentation; add coverage for the SQLite `:memory:` URL edge case and final installed-package inspection.
 - Harden identifier throttling with Unicode case folding and reject public/shared cache directives from the private-response helper; add independent security-review regression coverage.
 - Add local-only, opt-in PostgreSQL and MySQL/MariaDB consumer migration tests with unique disposable databases, old-package/current-package authentication checks, and cleanup; document exact Docker/driver commands and cache-control storage/revalidation semantics.
+- Require labeled temporary Docker containers and explicit local URLs before disposable database tests connect; current isolated Redis 7.4.12 verification passes 57 tests with the two database tests skipped because their images/drivers are unavailable.
 
 ## 1.0.0
 
