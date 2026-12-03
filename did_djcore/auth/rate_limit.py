@@ -7,6 +7,7 @@ from functools import wraps
 from django.core.cache import cache
 from django.http import JsonResponse
 from django.conf import settings
+from django.utils.crypto import salted_hmac
 
 
 _RATE_RE = re.compile(r"^\s*(\d+)\s*/\s*([smhd])\s*$")
@@ -27,7 +28,8 @@ def parse_rate(rate: str) -> tuple[int, int]:
 def _consume(key: str, rate: str) -> tuple[bool, int]:
     limit, window = parse_rate(rate)
     bucket = int(time.time() // window)
-    cache_key = f"core-rate:{key}:{bucket}"
+    digest = salted_hmac("did_djcore.rate_limit", str(key), algorithm="sha256").hexdigest()
+    cache_key = f"core-rate:{digest}:{bucket}"
 
     try:
         # Cache ``add`` and ``incr`` are atomic operations for the required
@@ -83,7 +85,7 @@ def rate_limit(
 
             key = key_func(request)
             allowed, retry_after = _consume(
-                key,
+                f"{view.__module__}.{view.__name__}:{key}",
                 configured_rate,
             )
 

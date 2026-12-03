@@ -1,5 +1,8 @@
 from django.conf import settings
-from django.core.checks import Error, Tags, register
+from django.core.checks import Error, Warning, Tags, register
+from pathlib import Path
+import os
+import stat
 from django.core.exceptions import ImproperlyConfigured
 
 from .auth.config import registration_role_choices, registration_roles_enabled
@@ -45,4 +48,14 @@ def core_security_checks(app_configs, **kwargs):
         errors.append(Error("SMTP email requires a non-empty EMAIL_HOST.", id="core.E010"))
     if getattr(settings, "EMAIL_USE_TLS", False) and getattr(settings, "EMAIL_USE_SSL", False):
         errors.append(Error("EMAIL_USE_TLS and EMAIL_USE_SSL cannot both be true.", id="core.E011"))
+    if getattr(settings, "CORE_PRIVATE_MEDIA_CHECKS", True):
+        root = Path(settings.CORE_PRIVATE_MEDIA_ROOT).expanduser().resolve()
+        public = Path(settings.MEDIA_ROOT).expanduser().resolve()
+        static = Path(settings.STATIC_ROOT).expanduser().resolve()
+        if root == public or public in root.parents or root in public.parents or root == static or static in root.parents or root in static.parents:
+            errors.append(Error("Private media root overlaps a public media or static directory.", id="core.E012"))
+        if prod and root.exists() and os.name == "posix" and stat.S_IMODE(root.stat().st_mode) & 0o077:
+            errors.append(Warning("Private media directory is accessible to group or others; review permissions and ACLs.", id="core.W001"))
+        if prod:
+            errors.append(Warning("Verify that the web server, CDN and backups cannot publicly serve private media; verify filesystem ACLs.", id="core.W002"))
     return errors

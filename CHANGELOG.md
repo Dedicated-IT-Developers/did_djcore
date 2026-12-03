@@ -1,5 +1,14 @@
 # DID-DJCore Changelog
 
+## Unreleased
+
+- Add independent login and registration identifier budgets and hash limiter keys.
+- Normalize trusted HTTPS scheme on ASGI requests.
+- Login and registration network defaults changed; existing environment values retain precedence.
+
+- Add private media storage and deployment diagnostics.
+- Fix example user migrations and active superusers.
+
 ## 1.0.0
 
 - First DID-DJCore release, based on django-project-core-settings 1.0.4.

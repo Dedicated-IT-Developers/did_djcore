@@ -28,7 +28,8 @@ from .services import (
 from .config import registration_role_field, registration_roles_enabled
 
 
-@rate_limit(ip_key, lambda request: core_config("CORE.AUTH_LOGIN_RATE", "10/m"), methods=["POST"])
+@rate_limit(ip_key, lambda request: core_config("CORE.AUTH_LOGIN_RATE", "1200/m"), methods=["POST"])
+@rate_limit(email_key("email"), lambda request: core_config("CORE.AUTH_LOGIN_IDENTIFIER_RATE", "20/m"), methods=["POST"])
 def login_view(request):
     if request.user.is_authenticated:
         return redirect(core_config("CORE.LOGIN_REDIRECT_URL", "/"))
@@ -49,7 +50,8 @@ def login_view(request):
     return render(request, "core_auth/login.html", {"form": form})
 
 
-@rate_limit(ip_key, lambda request: core_config("CORE.AUTH_REGISTER_RATE", "5/m"), methods=["POST"])
+@rate_limit(ip_key, lambda request: core_config("CORE.AUTH_REGISTER_RATE", "300/m"), methods=["POST"])
+@rate_limit(email_key("email"), lambda request: core_config("CORE.AUTH_REGISTER_IDENTIFIER_RATE", "5/h"), methods=["POST"])
 def register_view(request):
     form = RegistrationForm(request.POST or None)
     if request.method == "POST" and form.is_valid():

@@ -88,6 +88,8 @@ class TrustedProxyClientIPMiddleware:
                     protocols = [value.strip().lower() for value in raw_proto.split(",") if value.strip()]
                     if protocols and all(value in {"http", "https"} for value in protocols):
                         request.META["wsgi.url_scheme"] = protocols[-1]
+                        if hasattr(request, "scope"):
+                            request.scope["scheme"] = protocols[-1]
             except ValueError:
                 pass
         return self.get_response(request)

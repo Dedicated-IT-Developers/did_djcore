@@ -25,3 +25,15 @@ Copy the example to a writable directory, install the corresponding package extr
 ## Agent instructions
 
 Read `AI agent docs/INDEX.md` and this guide first. Read the appropriate API or session reference before changing authentication. Do not duplicate shared settings in consumer projects. Verify changes with migrations, system checks and application tests.
+
+## Private files and hosting
+
+`CORE_PRIVATE_MEDIA_ROOT` sets the private storage directory; by default it is a sibling of the project root. It must be outside MEDIA_ROOT, STATIC_ROOT and web-server document roots. `CORE_PRIVATE_MEDIA_CHECKS=false` disables diagnostics; path overlap is still rejected when private storage is instantiated. Diagnostics cannot determine web server, CDN, backup or Windows ACL exposure.
+
+Use `django.core.files.storage.storages["private"]` explicitly; private storage provides no URL. Authenticate and authorize the user and the specific object before returning a Django FileResponse. Existing public uploads are not moved automatically.
+
+On Linux use a directory outside document roots, restrict its owner and ACLs (typically 0700 for directories and 0600 for files), and review Nginx/Apache aliases and backups. On Windows/IIS put it outside the website root and restrict NTFS ACLs to the application identity and administrators. On cPanel place it outside public_html and verify account isolation. For containers use a restricted persistent volume. For cloud buckets use a separate private storage backend and policy. Filesystem permissions and server configuration remain the deployer's responsibility.
+
+## Development changes: shared networks
+
+`AUTH_LOGIN_RATE` and `AUTH_REGISTER_RATE` are network budgets. `AUTH_LOGIN_IDENTIFIER_RATE` and `AUTH_REGISTER_IDENTIFIER_RATE` apply separately to a normalized email across IPs. Cache keys use a keyed digest. API endpoints also apply `API_LOGIN_RATE` and `API_REGISTER_RATE`, so set both layers appropriately for the expected shared network. Existing .env values override new defaults. Redis concurrency and the full request flow require additional verification before release.

@@ -120,7 +120,9 @@ class LoginAPIView(APIView):
     throttle_classes = [LoginRateThrottle]
 
     def post(self, request):
-        if not consume(ip_key(request), core_config("CORE.AUTH_LOGIN_RATE", "10/m"))[0]:
+        if not consume("api-login:" + ip_key(request), core_config("CORE.AUTH_LOGIN_RATE", "1200/m"))[0]:
+            return Response({"error": "rate_limited"}, status=429)
+        if not consume("api-login-email:" + str(request.data.get("email", "")).strip().casefold()[:254], core_config("CORE.AUTH_LOGIN_IDENTIFIER_RATE", "20/m"))[0]:
             return Response({"error": "rate_limited"}, status=429)
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -173,7 +175,9 @@ class RegisterAPIView(APIView):
     throttle_classes = [RegisterRateThrottle]
 
     def post(self, request):
-        if not consume(ip_key(request), core_config("CORE.AUTH_REGISTER_RATE", "5/m"))[0]:
+        if not consume("api-register:" + ip_key(request), core_config("CORE.AUTH_REGISTER_RATE", "300/m"))[0]:
+            return Response({"error": "rate_limited"}, status=429)
+        if not consume("api-register-email:" + str(request.data.get("email", "")).strip().casefold()[:254], core_config("CORE.AUTH_REGISTER_IDENTIFIER_RATE", "5/h"))[0]:
             return Response({"error": "rate_limited"}, status=429)
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
