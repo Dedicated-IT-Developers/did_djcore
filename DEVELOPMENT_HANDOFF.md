@@ -17,6 +17,7 @@ checkpoint history.
 - Local checkpoint: `cc676f29255e736c74cb038a5d2579ecbbe1ba9f` (`Test shared-network limits and consumer upgrades`).
 - Local checkpoint: `137a662a94773acbc64215bcb2e8facde2bd7f7e` (`Add consumer API-key coverage and config authority`).
 - Local checkpoint: `be49af2bb38915a28f0fc902156c3cb3ff8abd1e` (`Add classroom shared-network profile tests`).
+- Local checkpoint: `12ab2ca6e4e54bc1fe4d671b7df5c5f14f058079` (`Add upgrade checklist and rotation coverage`).
 - Added test-only Django settings in `tests/settings.py`, using the bundled API sample custom user model, local-memory cache, and an isolated SQLite test database. No development `.env` or production service is required.
 - Added initial rate-limit tests for normalized identifiers, private cache keys, fixed-window quota, fail-open/fail-closed cache errors, and concurrent first-bucket requests.
 - Added WSGI and ASGI entry points to API and session examples; resolved previous Ruff findings.
@@ -45,6 +46,10 @@ checkpoint history.
 - Fixed DRF throttle classes to read the current configured rate map when instantiated, so consumer/test overrides actually affect the effective throttle rather than an import-time snapshot.
 - Added successful classroom-profile tests for 100 valid session logins, API logins, session registrations, and API registrations from separate shared IPs with package and DRF layers enabled together. Added real-Redis cross-IP identifier coverage.
 - Latest verification after the classroom changes: `.venv/bin/python -m pytest -q` passed 41 tests with 4 opt-in Redis skips; a fresh temporary Redis 7 Alpine container passed 45 tests. Ruff and `git diff --check` passed. Wheel/sdist build and isolated installation passed, including the classroom env example and configuration reference.
+- Added `DEVELOPMENT_CHECKLIST.md`, a requirement-by-requirement status table distinguishing locally tested behavior, deployment-dependent verification, and still-missing follow-up work.
+- Added API-key rotation coverage: the old credential is rejected, the replacement works, and owner/scope/expiry continuity is checked.
+- Re-ran final verification after the checklist and rotation changes: `.venv/bin/python -m pytest -q` passed 42 tests with 4 opt-in Redis skips; a fresh temporary Redis 7 Alpine container passed 46 tests. Ruff and `git diff --check` passed. Wheel/sdist build and isolated installation passed, confirming `api_keys.py`, `CONFIGURATION.md`, and the classroom env example are present.
+- The real-Redis concurrency test initially crossed a fixed-minute boundary once during a full run; the concurrency assertions now use a one-hour fixed window to isolate atomicity from boundary rollover. Three isolated race reruns and the final full Redis suite passed.
 
 Completed in this iteration:
 - Added login and registration identifier budgets separate from network budgets to package session and API views.
@@ -63,5 +68,5 @@ Plan reconciliation and remaining implementation work:
 - Same-identifier attempts remained limited across changing IPs on the ordinary backend and on a fresh isolated Redis 7 container.
 - The old-package consumer upgrade is verified on disposable SQLite. MySQL/PostgreSQL compatibility and migration from an existing production database remain unverified because no disposable service was available.
 - No disposable MySQL or PostgreSQL service, client binary, or local Docker image was available in this environment; no database image was pulled and no external database was contacted.
-- The primary human and AI-agent entry points now link to the hosting/shared-network guidance, but the duplicated long reference manuals still contain repeated configuration examples that should be reconciled before a release candidate. Repeat wheel/sdist and installed-consumer checks for release candidates; prior distributions do not include this checkpoint.
+- The authoritative configuration reference, classroom example, hosting/security guidance, and upgrade checklist are now centralized and packaged where applicable. Long workflow manuals retain contextual repeated snippets; compare them against `CONFIGURATION.md` whenever defaults change.
 - Provider deployments (cPanel, Render, Windows/IIS or equivalent), provider Redis TLS/authentication/topology, and deployment-specific proxy, storage, backup, CDN, filesystem/ACL, and CORS behavior remain unverified. No deployment, merge, or publication was performed.

@@ -26,6 +26,7 @@
 - Add one authoritative configuration reference linked from the detailed human and AI-agent manuals, plus a defaults-alignment regression test.
 - Preserve restrictive defaults while documenting an optional 120-per-minute classroom/shared-network profile with capacity assumptions and abuse tradeoffs; add 100-user successful session/API flow tests and real-Redis identifier-limit coverage.
 - Make DRF throttle rate overrides effective at throttle instantiation instead of retaining an import-time rate snapshot.
+- Add a complete upgrade checklist with evidence status and API-key rotation regression coverage; stabilize Redis concurrency tests against fixed-window boundary rollover.
 
 ## 1.0.0
 
