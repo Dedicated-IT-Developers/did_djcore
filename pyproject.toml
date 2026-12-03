@@ -1,0 +1,75 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "did-djcore"
+version = "1.0.0"
+description = "ConfiRed’s secure, environment-driven Django foundation for reusable project settings and authentication."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Wilfred Pine" }]
+dependencies = [
+    "Django>=6.1.1,<6.2",
+    # Argon2 is the default password hasher, so it must be available in a
+    # normal installation rather than behind an opt-in extra.
+    "argon2-cffi>=23.1,<26",
+    "python-dotenv>=1.2.3,<2",
+    "whitenoise>=6.12,<7",
+]
+
+[project.optional-dependencies]
+api = [
+    # DRF 3.18 adds official Django 6.1 support and removes use of the
+    # Django cache helper removed in Django 6.1.
+    "djangorestframework>=3.18,<3.19",
+    "djangorestframework-simplejwt>=5.5.1,<6",
+    "PyJWT>=2.15,<3",
+]
+redis = [
+    "django-redis>=7,<8",
+]
+dev = [
+    "build>=1.2,<2",
+    "pip>=26.2,<27",
+    "pip-audit>=2.10,<3",
+    "pytest>=9.0.3,<10",
+    "pytest-django>=4.11,<5",
+    "ruff>=0.12,<0.13",
+    "setuptools>=75",
+    "twine>=6,<8",
+    "urllib3>=2.8,<3",
+    "wheel>=0.45",
+]
+full = [
+    "djangorestframework>=3.18,<3.19",
+    "djangorestframework-simplejwt>=5.5.1,<6",
+    "PyJWT>=2.15,<3",
+    "django-redis>=7,<8",
+]
+
+[tool.setuptools.packages.find]
+include = ["did_djcore*"]
+
+[tool.setuptools.package-data]
+did_djcore = [
+    "templates/**/*.html",
+    "templates/**/*.txt",
+    "static/**/*",
+    "guided_docs/*.md",
+    "guided_docs/**/*.md",
+    "guided_docs/*.txt",
+    "guided_docs/**/*.txt",
+    "guided_docs/**/*.py",
+    "guided_docs/**/*.env",
+    "guided_docs/examples/*/.env",
+    "guided_docs/**/*.example",
+    "guided_docs/examples/*/.env.example",
+    "guided_docs/examples/*/.env.production.example",
+    "guided_docs/**/*.html",
+    "guided_docs/**/*.js",
+    "guided_docs/**/*.json",
+]
+

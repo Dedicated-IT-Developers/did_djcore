@@ -1,0 +1,12 @@
+{% extends "core_auth/base.html" %}
+{% block title %}Resend activation email{% endblock %}
+{% block content %}
+<h1>Resend activation email</h1>
+<p class="muted">Enter the email address used during registration. We will not confirm whether an account exists.</p>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Resend activation email</button>
+</form>
+<p><a href="{% url 'core_auth:login' %}">Back to sign in</a></p>
+{% endblock %}

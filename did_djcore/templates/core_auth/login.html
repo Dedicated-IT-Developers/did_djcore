@@ -1,0 +1,15 @@
+{% extends "core_auth/base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<h1>Sign in</h1>
+<p class="muted">Use your email address and password.</p>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    {% if form.non_field_errors %}<div class="error">{{ form.non_field_errors }}</div>{% endif %}
+    <button type="submit">Sign in</button>
+</form>
+<p><a href="{% url 'core_auth:register' %}">Create an account</a></p>
+<p><a href="{% url 'core_auth:activation_resend' %}">Didn't receive an activation email?</a></p>
+<p><a href="{% url 'core_auth:password_reset_request' %}">Forgot password?</a></p>
+{% endblock %}

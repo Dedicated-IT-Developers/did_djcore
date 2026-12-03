@@ -1,0 +1,8 @@
+include README.md
+include .env.example
+include LICENSE
+include NOTICE
+include CHANGELOG.md
+include UPSTREAM_CHANGELOG.md
+recursive-include did_djcore *
+global-exclude *.py[cod]

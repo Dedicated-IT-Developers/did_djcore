@@ -1,0 +1,42 @@
+
+<form class="auth-form" id="loginForm">
+  <h2>Sign in</h2>
+  <p class="sub" id="output">Enter your credentials to continue</p>
+
+  <div class="field">
+    <label for="email">Email address</label>
+    <input id="email" type="email" placeholder="you@school.edu" required />
+  </div>
+
+  <div class="field">
+    <label for="password">Password</label>
+    <div class="password-wrap">
+      <input id="password" type="password" placeholder="••••••••" required minlength="6" />
+      <button type="button" data-csp-click="togglePw()">Show</button>
+    </div>
+  </div>
+
+  <div >
+    <label class="checkbox"><input type="checkbox" /> Remember me</label>
+    <a href="/auth/password-reset/" class="text-sm">
+        Forgot password?
+    </a>
+  </div>
+
+  <button type="submit" id="loginBtn">Sign in</button>
+
+  <p>
+      Don't have an account?
+
+      <a href="/register/">
+          Create account
+      </a>
+  </p>
+
+</form>
+
+
+{% load static %}
+<script src="{% static 'csp-events.js' %}"></script>
+<script src="{% static 'api-login.js' %}"></script>
+

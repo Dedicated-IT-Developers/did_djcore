@@ -1,0 +1,9 @@
+<!doctype html>
+<html>
+<body>
+    <h2>Activate your account</h2>
+    <p>Hello {{ user.first_name|default:user.email }},</p>
+    <p>Use the following link to activate your account:</p>
+    <p><a href="{{ activation_link }}">{{ activation_link }}</a></p>
+</body>
+</html>

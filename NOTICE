@@ -1,0 +1,3 @@
+DID-DJCore is derived from django-project-core-settings 1.0.4 by Wilfred Pine.
+The inherited source is distributed under the MIT License included in this archive.
+DID-DJCore maintains a separate package name, import path, release history, and documentation.

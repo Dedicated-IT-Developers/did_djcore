@@ -1,0 +1,6 @@
+Hello {{ user.first_name|default:user.email }},
+
+Activate your account using this link:
+{{ activation_link }}
+
+If you did not create this account, you can ignore this message.

@@ -1,0 +1,38 @@
+<button id="logoutBtn" class="btn btn-primary" type="button">Logout</button>
+
+<div>
+  <div class="card mb-3" id="info">
+    <div class="card-header"><h3>Account Information</h3></div>
+    <div class="grid grid-2">
+      <div class="field"><label>First Name</label><input type="text" id="profileFirstName" /></div>
+      <div class="field"><label>Last Name</label><input type="text" id="profileLastName" /></div>
+      <div class="field"><label>Email</label><input id="profileEmailInput" type="email" readonly /></div>
+    </div>
+    <div class="right"><button class="btn btn-primary" id="saveProfileBtn" type="button">Save Changes</button></div>
+  </div>
+  <div class="card mb-3" id="password">
+    <h3>Change Password</h3>
+    <div class="field">
+        <label>Current Password</label>
+        <input id="currentPassword"type="password"required/>
+    </div>
+    <div class="grid grid-2">
+        <div class="field">
+            <label>New Password</label>
+            <input id="newPassword"type="password"minlength="12"required/>
+        </div>
+        <div class="field">
+            <label>Confirm</label>
+            <input id="confirmPassword"type="password"minlength="12"required/>
+        </div>
+    </div>
+    <div class="right">
+        <button id="changePasswordBtn" class="btn btn-primary" type="button">Update Password</button>
+    </div>
+    <p id="passwordMessage"></p>
+  </div>
+</div>
+{% load static %}
+<script src="{% static 'csp-events.js' %}"></script>
+<script src="{% static 'api-refresh-logout.js' %}"></script>
+<script src="{% static 'api-profile.js' %}"></script>

@@ -1,0 +1,12 @@
+{% extends "core_auth/base.html" %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<h1>Create account</h1>
+<p class="muted">A verification email will be sent after registration.</p>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Register</button>
+</form>
+<p><a href="{% url 'core_auth:login' %}">Already have an account?</a></p>
+{% endblock %}

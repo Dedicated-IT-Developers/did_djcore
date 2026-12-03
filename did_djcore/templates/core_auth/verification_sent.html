@@ -1,0 +1,8 @@
+{% extends "core_auth/base.html" %}
+{% block title %}Check your email{% endblock %}
+{% block content %}
+<h1>Check your email</h1>
+<p>If registration is accepted, an activation email will be sent. Follow its link before signing in.</p>
+<p><a href="{% url 'core_auth:activation_resend' %}">Resend activation email</a></p>
+<a class="button" href="{% url 'core_auth:login' %}">Back to sign in</a>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Authentication{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'did_djcore/auth.css' %}">
+</head>
+<body>
+<main class="auth-shell">
+    <section class="auth-card">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="message {{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+        {% block content %}{% endblock %}
+        {% if request.user.is_authenticated %}
+            <form method="post" action="{% url 'core_auth:logout' %}">
+                {% csrf_token %}
+                <button type="submit">Sign out</button>
+            </form>
+        {% endif %}
+    </section>
+</main>
+</body>
+</html>

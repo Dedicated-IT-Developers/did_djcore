@@ -1,0 +1,237 @@
+from __future__ import annotations
+
+from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth.tokens import default_token_generator
+from django.contrib.auth.password_validation import validate_password
+from django.core.mail import EmailMultiAlternatives
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
+from django.utils.encoding import force_bytes, force_str
+from django.db import transaction
+from hashlib import sha256
+from urllib.parse import urlsplit
+
+from .audit import audit
+from .config import (
+    core_config,
+    default_role,
+    registration_role_field,
+    registration_roles_enabled,
+    validated_registration_role,
+)
+from .tokens import make_activation_token, resolve_activation_token
+from ..models import PendingActivation
+
+
+def _field_exists(model, name: str) -> bool:
+    return any(field.name == name for field in model._meta.get_fields())
+
+
+def _set_default_role(user):
+    role_field = registration_role_field()
+    if _field_exists(user.__class__, role_field):
+        setattr(user, role_field, default_role())
+
+
+def _set_registration_role(user, submitted_role=None):
+    if not registration_roles_enabled():
+        _set_default_role(user)
+        return
+    role_field = registration_role_field()
+    role = validated_registration_role(submitted_role, user.__class__)
+    setattr(user, role_field, role)
+
+
+def _new_user(*, email: str, first_name: str, last_name: str):
+    """Construct a user for both email-only and Django's default user model."""
+    user_model = get_user_model()
+    values = {"email": email, "first_name": first_name.strip(), "last_name": last_name.strip(), "is_active": False}
+    if _field_exists(user_model, "username") and user_model.USERNAME_FIELD == "username":
+        username_field = user_model._meta.get_field("username")
+        username = email
+        if len(username) > username_field.max_length:
+            digest = sha256(email.encode("utf-8")).hexdigest()[:12]
+            username = f"{email[:username_field.max_length - 13]}-{digest}"
+        values["username"] = username
+    return user_model(**values)
+
+
+@transaction.atomic
+def register_user(
+    *, request, email: str, password: str, first_name: str, last_name: str,
+    registration_role=None,
+):
+    user_model = get_user_model()
+    email = email.strip().lower()
+
+    provisional_user = _new_user(email=email, first_name=first_name, last_name=last_name)
+    validate_password(password, provisional_user)
+
+    if user_model.objects.filter(email__iexact=email).exists():
+        audit("register_duplicate_email", request, extra={"email": email})
+        return None
+
+    user = provisional_user
+    _set_registration_role(user, registration_role)
+    user.set_password(password)
+    user.save()
+    PendingActivation.objects.create(user=user)
+
+    uid, token = make_activation_token(user)
+    send_activation_email(request, user, uid, token)
+    audit("register_success", request, user)
+    return user
+
+
+def authenticate_user(request, email: str, password: str):
+    return authenticate(request, email=email.strip().lower(), password=password)
+
+
+@transaction.atomic
+def activate_user(*, request, uidb64: str, token: str):
+    from .config import core_config
+
+    max_age = int(core_config("CORE.AUTH_VERIFY_HOURS", 24) * 3600)
+    user = resolve_activation_token(uidb64, token, max_age=max_age)
+    if user is None:
+        return None
+
+    user.is_active = True
+    user.save(update_fields=["is_active"])
+    PendingActivation.objects.filter(user_id=user.pk).delete()
+    audit("account_activate_success", request, user)
+    return user
+
+
+def resend_activation(*, request, email: str):
+    """Resend only when durable package state says activation is pending."""
+    user_model = get_user_model()
+    email = email.strip().lower()
+    try:
+        user = user_model.objects.get(email__iexact=email)
+    except user_model.DoesNotExist:
+        audit("activation_resend_unknown_email", request, extra={"email": email})
+        return None
+    if user.is_active:
+        audit("activation_resend_active_account", request, user)
+        return None
+    if not PendingActivation.objects.filter(user_id=user.pk).exists():
+        audit("activation_resend_ineligible_account", request, user)
+        return None
+    uid, token = make_activation_token(user)
+    try:
+        send_activation_email(request, user, uid, token)
+    except Exception as exc:
+        audit(
+            "activation_resend_delivery_failure",
+            request,
+            user,
+            level="error",
+            extra={"exception_class": exc.__class__.__name__},
+        )
+        return None
+    audit("activation_resend_requested", request, user)
+    return user
+
+
+def request_password_reset(*, request, email: str):
+    user_model = get_user_model()
+    try:
+        user = user_model.objects.get(email__iexact=email.strip())
+    except user_model.DoesNotExist:
+        audit("password_reset_unknown_email", request, extra={"email": email})
+        return None
+
+    if not user.is_active:
+        return None
+
+    token = default_token_generator.make_token(user)
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    send_password_reset_email(request, user, uid, token)
+    audit("password_reset_requested", request, user)
+    return user
+
+
+def confirm_password_reset(*, request, uidb64: str, token: str, password: str):
+    user_model = get_user_model()
+    try:
+        uid = force_str(urlsafe_base64_decode(uidb64))
+        user = user_model.objects.get(pk=uid)
+    except (ValueError, TypeError, OverflowError, user_model.DoesNotExist):
+        return None
+
+    if not default_token_generator.check_token(user, token):
+        return None
+
+    validate_password(password, user)
+    user.set_password(password)
+    user.save(update_fields=["password"])
+    audit("password_reset_completed", request, user)
+    return user
+
+
+def change_password(*, request, user, password):
+    validate_password(password, user)
+    user.set_password(password)
+    user.save(update_fields=["password"])
+    audit("password_change_success", request, user)
+    return user
+
+
+def _send_html_email(*, request, user, subject, template, context):
+    from django.conf import settings
+    html = render_to_string(template, context)
+    text = render_to_string(template.replace(".html", ".txt"), context)
+    message = EmailMultiAlternatives(
+        subject=subject,
+        body=text,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[user.email],
+    )
+    message.attach_alternative(html, "text/html")
+    message.send(fail_silently=False)
+
+
+def _public_url(path: str) -> str:
+    origin = str(core_config("CORE.PUBLIC_ORIGIN", "")).rstrip("/")
+    parsed = urlsplit(origin)
+    if (
+        not origin
+        or parsed.scheme not in {"http", "https"}
+        or not parsed.netloc
+        or parsed.path
+        or parsed.query
+        or parsed.fragment
+        or parsed.username
+        or parsed.password
+    ):
+        raise RuntimeError("CORE.PUBLIC_ORIGIN must be a valid absolute origin for email links.")
+    if core_config("CORE.ENV") == "prod" and parsed.scheme != "https":
+        raise RuntimeError("CORE.PUBLIC_ORIGIN must use https:// in production.")
+    return f"{origin}{path}"
+
+
+def send_activation_email(request, user, uid, token):
+    link = _public_url(reverse("core_auth:activate", kwargs={"uidb64": uid, "token": token}))
+    _send_html_email(
+        request=request,
+        user=user,
+        subject="Activate your account",
+        template="core_auth/email/activation.html",
+        context={"user": user, "activation_link": link},
+    )
+
+
+def send_password_reset_email(request, user, uid, token):
+    link = _public_url(reverse(
+        "core_auth:password_reset_confirm",
+        kwargs={"uidb64": uid, "token": token},
+    ))
+    _send_html_email(
+        request=request,
+        user=user,
+        subject="Reset your password",
+        template="core_auth/email/password_reset.html",
+        context={"user": user, "reset_link": link},
+    )

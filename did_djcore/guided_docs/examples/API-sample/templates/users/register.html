@@ -1,0 +1,43 @@
+
+
+<form class="auth-form"id="registerForm">
+    <h2>Create account</h2>
+    <p class="sub"id="output">
+        Enter your information to register
+    </p>
+    <div class="field">
+        <label for="first_name">First name</label>
+        <input id="first_name"type="text"required>
+    </div>
+    <div class="field">
+        <label for="last_name">Last name</label>
+        <input id="last_name"type="text"required>
+    </div>
+    <div class="field">
+        <label for="email">Email address</label>
+        <input id="email"type="email"placeholder="you@school.edu"required>
+    </div>
+    <div class="field">
+        <label for="password">Password</label>
+        <input id="password"type="password"minlength="12"required>
+    </div>
+    <div class="field">
+        <label for="password2">Confirm password</label>
+        <input id="password2"type="password"minlength="12"required>
+    </div>
+    <button
+        type="submit"
+        class="btn btn-primary csp-inline-70"
+        id="registerBtn">
+        Create account
+    </button>
+    <p class="text-sm text-muted mt-3 csp-inline-71">
+        Already have an account?
+        <a href="/login/">Sign in</a>
+    </p>
+
+</form>
+
+{% load static %}
+<script src="{% static 'csp-events.js' %}"></script>
+<script src="{% static 'api-register.js' %}"></script>
