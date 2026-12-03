@@ -8,6 +8,7 @@ Status: IN PROGRESS. Do not publish or deploy this checkpoint as a release.
 - Local checkpoint: `87ab48dfe39a7530eb90ef26b21a8b76de1131c3` (`Migrate mailers and expose API retry timing`).
 - Local checkpoint: `d3ccd4be462ab7b86dae264c609b29b8ac070893` (`Cover authentication and storage security flows`).
 - Local checkpoint: `c785c8bea0357a28cf93cf6c4e6c7e7e8b35110e` (`Add hosting and upgrade guidance`).
+- Local checkpoint: `ece83686f81a91d394797f2b6478b4583a2f3166` (`Verify Redis limiter integration`).
 - Added test-only Django settings in `tests/settings.py`, using the bundled API sample custom user model, local-memory cache, and an isolated SQLite test database. No development `.env` or production service is required.
 - Added initial rate-limit tests for normalized identifiers, private cache keys, fixed-window quota, fail-open/fail-closed cache errors, and concurrent first-bucket requests.
 - Added WSGI and ASGI entry points to API and session examples; resolved previous Ruff findings.
