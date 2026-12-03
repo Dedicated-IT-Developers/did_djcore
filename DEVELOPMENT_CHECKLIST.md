@@ -40,7 +40,7 @@ they make the remaining boundary clearer.
 | Human and AI-agent documentation consolidation | Implemented and locally checked; portable skill resource intentionally not included | `CONFIGURATION.md` is authoritative and linked from human/AI entry points; workflow snippets are labeled contextual and point back to the authority. `HOSTING.md`, security guidance, classroom profile, and package examples are aligned. A separate portable agent-skill package is not part of this distribution. |
 | Wheel/sdist and installed package contents | Implemented and tested | Builds and isolated installs pass; configuration and classroom example files are present. Repeat for release candidates. |
 
-Current-commit verification (`9de6aa8`, with the local safeguard changes pending):
+Current verification after disposable-test safeguard changes (`b33c613`):
 
 - Isolated Redis `redis:7-alpine`, Redis server `7.4.12`: **57 passed, 2 skipped**.
 - The skips are the opt-in PostgreSQL and MySQL/MariaDB migration tests; no

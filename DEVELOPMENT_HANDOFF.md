@@ -206,3 +206,26 @@ Confirmed findings fixed in this checkpoint:
 - Follow-up documentation checkpoint `3c22a912f372be4e12fe72d6af158ab06e53bb07`
   uses the repository `.venv/bin/python` in the reproducible driver-install
   commands.
+
+## Current isolated-service verification (`b33c61351b6141f154e89372798520101c68d49b`)
+
+- Reviewed `tests/test_disposable_database_migration.py` and `HOSTING.md`
+  before execution. The tests now skip when the admin URL is absent, reject
+  non-local hosts, require the explicit disposable acknowledgement, require a
+  running Docker container labeled `did-djcore.disposable=true`, create a
+  unique database name, and drop only that generated database in `finally`.
+  The documented Docker commands use fresh named containers, non-default
+  host ports, test-only credentials, and the required label.
+- No PostgreSQL, MySQL, or MariaDB image was present; no corresponding Python
+  driver (`psycopg`, `psycopg2`, `PyMySQL`, or `mysqlclient`) was installed;
+  and no database listener was available. The two database integration tests
+  were skipped. No existing localhost service was contacted or modified.
+- Full current suite with a temporary isolated `redis:7-alpine` container on
+  `127.0.0.1:6387`: **57 passed, 2 skipped**. Redis server version was
+  **7.4.12**. The container was removed by the test cleanup trap.
+- Ruff and diff checks passed. The wheel and sdist rebuilt successfully, and
+  an isolated wheel install confirmed the authoritative docs, AI security
+  guide, classroom example, API/session examples, and `auth/api_keys.py`.
+- The PostgreSQL/MySQL/MariaDB migration capability remains implemented and
+  opt-in but unverified here. The exact local Docker/driver commands remain in
+  `guided_docs/HOSTING.md`.
