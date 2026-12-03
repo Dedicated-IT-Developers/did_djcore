@@ -28,9 +28,10 @@ Status: IN PROGRESS. Do not publish or deploy this checkpoint as a release.
 - Security review: reduced package network login/register defaults to the documented `10/m` and `5/m` values (API `10/min` and `5/min`) and made inactive-account login responses indistinguishable from invalid credentials. Existing environment overrides still take precedence.
 - Added `tests/test_legacy_migration.py`, which migrates a disposable SQLite database through the legacy package `0001` schema and current migrations, preserving existing package rows and adding the API-key table. It never connects to a production database.
 - Added `tests/test_hosting_config.py`, which builds a disposable production settings configuration with explicit HTTPS, non-SQLite, fail-closed Redis, SMTP, and host values. Provider services are not contacted.
-- New local verification: `.venv/bin/python -m pytest -q` passes 27 tests with 3 opt-in Redis skips; a fresh temporary Redis 7 container raises this to 30 passed. Ruff passes.
+- Previous local verification: `.venv/bin/python -m pytest -q` passed 27 tests with 3 opt-in Redis skips; a fresh temporary Redis 7 container raised this to 30 passed. Ruff passed.
 - Added 100-attempt shared-network request tests for session login/register and API login/register. The tests independently raise the other layer to confirm the package budgets (`10/m` login, `5/m` registration) and DRF budgets (`10/min` login, `5/min` registration); all 100 attempts use one source IP and distinct users/emails.
 - Added a consumer-project upgrade test that archives `origin/main`, copies its API sample into a disposable project, migrates with the old package, creates a real password hash and user, then upgrades the same SQLite database with the current package. It verifies the password, authentication, migration records, API-key table, and current API login. No production database or external database service is used.
+- Latest local verification: `.venv/bin/python -m pytest -q` passed 34 tests with 3 opt-in Redis skips; with a fresh temporary Redis 7 Alpine container it passed 37 tests. `.venv/bin/ruff check .` and `git diff --check` passed, with no secrets or generated artifacts found in the reviewed changes.
 
 Completed in this iteration:
 - Added login and registration identifier budgets separate from network budgets to package session and API views.
