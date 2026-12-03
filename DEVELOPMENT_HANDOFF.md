@@ -121,3 +121,53 @@ are present. The branch remains unmerged; nothing was deployed or published.
 
 Follow-up documentation checkpoint: `6fbd34cbc0f03d2e940f69c74753c6e588e08a4c`
 (`Clarify upgrade checklist status classes`).
+
+## Independent release/security review checkpoint (`0e52931f3c23e0943c40ea86cbafe6c831a300e3`)
+
+An independent offline review was performed against `origin/main..13e497e`
+and the approved plan. The managed Codex security-scan backend was not
+available, so this review inspected every changed text file in the range and
+traced the security-sensitive code into its tests and callers.
+
+Confirmed findings fixed in this checkpoint:
+
+- **Medium — identifier throttle normalization inconsistency.**
+  `did_djcore/auth/rate_limit.py` used `lower()` for session identifier keys
+  while API login/register/reset used `casefold()`. Unicode case variants
+  could therefore receive separate session buckets. The helper now uses
+  `strip().casefold()[:254]`; `tests/test_rate_limit.py` covers `Straße` →
+  `strasse` normalization.
+- **Medium — private cache helper allowed unsafe configuration.**
+  `mark_private_response()` accepted values such as `public, max-age=60`,
+  undermining the privacy contract of an authorized private response. The
+  settings builder and runtime helper now reject `public` and require
+  `private`, `no-store`, or `no-cache`. `tests/test_configuration_options.py`
+  covers builder and runtime rejection while retaining configurable private
+  values.
+
+ Review evidence and current status:
+
+- Authentication flows, JWT refresh/revocation, account-enumeration behavior,
+  API-key scopes/expiry/revocation/rotation, restrictive/classroom limits,
+  cross-IP identifier limits, Redis outage/concurrency, trusted proxy WSGI /
+  ASGI parsing, private filesystem traversal/overlap/object-authorization
+  boundaries, CSRF/secure defaults, legacy hashers, and package contents were
+  reviewed against source and tests. No additional confirmed exploitable issue
+  was found in the reviewed range.
+- Full local suite after the fixes: **51 passed, 4 skipped**.
+- Temporary isolated Redis 7 Alpine suite: **55 passed**, then the container
+  was removed. Provider Redis TLS, authentication, and topology remain
+  unverified.
+- Ruff, diff checks, API/session example checks, migration checks, and WSGI /
+  ASGI imports passed. Wheel/sdist build and isolated wheel installation passed;
+  the installed package contains the authoritative configuration and hosting
+  docs, AI security guide, classroom example, both sample projects, and API
+  key module.
+- No PostgreSQL/MySQL service, Docker image, client binary, listener, or Python
+  driver was available. No disposable database migration test was run and no
+  external or production database was contacted.
+- The checklist now distinguishes locally tested capabilities, provider-
+  dependent verification, and intentionally consumer-owned integrations.
+  Object storage/presigned URL policy, PWA/WebSockets, process managers,
+  web-server header sanitization, bucket/CDN/ACL behavior, and provider
+  deployments remain application/provider responsibilities or unverified.
