@@ -62,3 +62,31 @@ def test_production_settings_build_with_explicit_hosting_values(tmp_path):
     )
     assert result.returncode == 0, result.stderr
     assert "production settings built" in result.stdout
+
+
+def test_production_settings_reject_wildcard_host_when_exact_hosts_required(tmp_path):
+    environment = os.environ.copy()
+    environment.update(
+        {
+            "DJANGO_ENV": "prod",
+            "SECRET_KEY": "disposable-hosting-check-secret",
+            "ALLOWED_HOSTS": ".example.test",
+            "CORE_PUBLIC_ORIGIN": "https://example.test",
+            "DB_ENGINE": "django.db.backends.postgresql",
+            "DB_NAME": "disposable_check",
+            "CORE_ENABLE_REDIS": "true",
+            "CORE_REDIS_REQUIRED": "true",
+            "REDIS_URL": "rediss://redis.example.test:6380/0",
+            "DJANGO_BASE_DIR": str(tmp_path),
+        }
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", "import did_djcore"],
+        cwd=Path(__file__).resolve().parents[1],
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode != 0
+    assert "exact hostnames" in result.stderr

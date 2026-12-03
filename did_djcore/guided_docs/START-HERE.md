@@ -32,6 +32,11 @@ Read `AI agent docs/INDEX.md` and this guide first. Read the appropriate API or 
 
 Use `django.core.files.storage.storages["private"]` explicitly; private storage provides no URL. Authenticate and authorize the user and the specific object before returning a Django FileResponse. Existing public uploads are not moved automatically.
 
+For authorized private responses, call `did_djcore.http.mark_private_response`
+to apply the configured `CORE_PRIVATE_RESPONSE_CACHE_CONTROL` policy and
+`Vary: Authorization, Cookie`. Object-storage backends, bucket policies,
+encryption, and presigned URL rules remain consumer-owned.
+
 On Linux use a directory outside document roots, restrict its owner and ACLs (typically 0700 for directories and 0600 for files), and review Nginx/Apache aliases and backups. On Windows/IIS put it outside the website root and restrict NTFS ACLs to the application identity and administrators. On cPanel place it outside public_html and verify account isolation. For containers use a restricted persistent volume. For cloud buckets use a separate private storage backend and policy. Filesystem permissions and server configuration remain the deployer's responsibility.
 
 ## Development changes: shared networks

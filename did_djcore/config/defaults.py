@@ -22,6 +22,8 @@ DEFAULTS = {
         "LOGOUT_REDIRECT_URL": "/auth/login/",
         "MAX_UPLOAD_BYTES": 10 * 1024 * 1024,
         "MAX_MEMORY_UPLOAD_BYTES": 10 * 1024 * 1024,
+        "MAX_UPLOAD_FIELDS": 1000,
+        "MAX_UPLOAD_FILES": 100,
         "ADMIN_URL": "admin/",
         "AUTH_DEFAULT_ROLE": "user",
         "AUTH_ROLE_FIELD": "role",
@@ -50,6 +52,10 @@ DEFAULTS = {
         "JWT_ALGORITHM": "HS256",
         "REDIS_URL": "redis://127.0.0.1:6379/1",
         "REDIS_REQUIRED": False,
+        "REDIS_KEY_PREFIX": "did-djcore",
+        "REDIS_SOCKET_CONNECT_TIMEOUT": 5,
+        "REDIS_SOCKET_TIMEOUT": 5,
+        "REDIS_HEALTH_CHECK_INTERVAL": 30,
         "EMAIL_HOST": "",
         "EMAIL_PORT": 587,
         "EMAIL_USER": "",
@@ -61,7 +67,12 @@ DEFAULTS = {
         "CORS_ALLOWED_ORIGINS": [],
         "CSRF_TRUSTED_ORIGINS": [],
         "ALLOWED_HOSTS": [],
+        "REQUIRE_EXACT_HOSTS": True,
         "TRUST_PROXY": False,
+        "PERMISSIONS_POLICY": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "PRIVATE_RESPONSE_CACHE_CONTROL": "private, no-store",
+        "SESSION_COOKIE_AGE": 1209600,
+        "CSRF_COOKIE_AGE": 31449600,
     }
 }
 

@@ -65,6 +65,9 @@ code before returning a file response.
 
 ## Platform-specific review
 
+- Linux/Nginx: run the ASGI/WSGI entry point behind TLS, forward only
+  sanitized host/proto/client headers, keep private media outside the Nginx
+  document root, and configure a systemd/process-manager restart policy.
 - cPanel: keep private media outside `public_html`, use the selected Python
   application entry point, and confirm account-level file permissions.
 - Render or similar managed hosts: use a managed PostgreSQL-compatible
@@ -72,6 +75,10 @@ code before returning a file response.
   platform secret variables; do not rely on an ephemeral local filesystem.
 - Windows/IIS: use NTFS ACLs for private media and configure the WSGI/ASGI
   adapter explicitly; verify forwarded headers at the TLS-terminating layer.
+- Docker: inject secrets and `DATABASE_URL`/`REDIS_URL` at runtime, use a
+  persistent volume for required media, run migrations as a controlled release
+  step, and place TLS/proxy/header handling at the intended edge. Never bake
+  secrets or production database files into an image.
 
 Provider behavior, existing-database upgrades, and real Redis behavior must be
 verified in a staging environment that matches the intended deployment. This

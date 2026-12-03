@@ -66,6 +66,62 @@ See `HOSTING.md` for deployment and upgrade checks. Provider deployments,
 provider Redis topology/TLS, and deployment-specific proxy, storage, ACL,
 backup, CDN, and CORS behavior require staging verification.
 
+## Database connections
+
+`DATABASE_URL` is supported for SQLite, PostgreSQL, and MySQL URLs. It is the
+base connection when present; explicit `DB_ENGINE`, `DB_NAME`, `DB_USER`,
+`DB_PASSWORD`, `DB_HOST`, and `DB_PORT` values override the corresponding URL
+components. `DB_CONN_MAX_AGE` controls connection reuse. PostgreSQL accepts
+`DB_SSLMODE` and MySQL accepts `DB_SSL_CA`, `DB_SSL_CERT`, `DB_SSL_KEY`, and
+`DB_CHARSET`; both support `DB_CONNECT_TIMEOUT`. The package does not install
+database drivers or claim provider TLS compatibility without a disposable
+service test.
+
+## Redis connections
+
+Redis-backed limits use `REDIS_URL`, `REDIS_KEY_PREFIX`,
+`REDIS_SOCKET_CONNECT_TIMEOUT`, `REDIS_SOCKET_TIMEOUT`, and
+`REDIS_HEALTH_CHECK_INTERVAL`. Production requires
+`CORE_ENABLE_REDIS=true` and `CORE_REDIS_REQUIRED=true`; configure TLS and
+credentials in the provider URL/secret store. The prefix prevents collisions
+when a Redis database is shared, while timeouts prevent a stalled cache from
+holding application workers indefinitely.
+
+## Security, sessions, and uploads
+
+`CORE_PERMISSIONS_POLICY` controls the emitted `Permissions-Policy` header.
+Use `mark_private_response(response)` for authorized private downloads; its
+`Cache-Control` value is configured with
+`CORE_PRIVATE_RESPONSE_CACHE_CONTROL` and defaults to `private, no-store`.
+
+Global request limits are configurable with `MAX_UPLOAD_BYTES`,
+`MAX_MEMORY_UPLOAD_BYTES`, `MAX_UPLOAD_FIELDS`, and `MAX_UPLOAD_FILES`.
+Applications must still validate content type, extension, ownership, and
+storage destination. Session behavior is configurable with `SESSION_COOKIE_AGE`,
+`SESSION_EXPIRE_AT_BROWSER_CLOSE`, `SESSION_SAVE_EVERY_REQUEST`,
+`CSRF_COOKIE_AGE`, `SESSION_COOKIE_SAMESITE`, and `CSRF_COOKIE_SAMESITE`.
+The default hasher list prefers Argon2/PBKDF2 while retaining
+`PBKDF2SHA1PasswordHasher` for reading legacy consumer rows during upgrades.
+
+Production requires a non-empty secret, HTTPS public origin, explicit host
+names, and—by default—exact `ALLOWED_HOSTS` entries. Set
+`CORE_REQUIRE_EXACT_HOSTS=false` only after reviewing a deliberate wildcard
+boundary.
+
+## Integration boundaries
+
+`CORE_PRIVATE_MEDIA_ROOT` is a filesystem storage boundary outside public and
+static roots. Object storage (S3-compatible or otherwise) is consumer-owned:
+configure its private backend, bucket policy, credentials, encryption, and
+presigned-download policy in the consumer; keep authorization in application
+code and do not expose the bucket publicly.
+
+PWA manifests, service workers, push notifications, and WebSockets are also
+consumer-owned integrations. The package supplies secure headers, CORS/CSRF
+configuration, and WSGI/ASGI entry-point guidance; it does not provide a PWA
+or WebSocket protocol/server. For WebSockets, use an ASGI-capable consumer
+stack and explicitly review origin authentication and proxy upgrade rules.
+
 ## Optional classroom/shared-network profile
 
 The restrictive defaults above intentionally stop a single shared IP after a

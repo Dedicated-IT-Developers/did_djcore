@@ -132,6 +132,13 @@ throughput but increase the blast radius of automated guessing and registration
 floods; retain the cross-IP identifier budgets and tune the profile to the
 deployment's capacity and abuse model.
 
+The authoritative configuration reference also covers `DATABASE_URL` and
+driver-specific TLS options, Redis prefixes/timeouts, upload body/field/file
+limits, Permissions-Policy, private-response cache controls, session lifetime,
+legacy password-hasher compatibility, and the filesystem/object-storage
+boundary. These settings do not replace consumer-level object authorization
+or provider proxy/storage/ACL review.
+
 ## Redis
 
 The package supports Redis-backed functionality.

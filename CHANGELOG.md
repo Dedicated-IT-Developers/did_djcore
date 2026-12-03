@@ -27,6 +27,8 @@
 - Preserve restrictive defaults while documenting an optional 120-per-minute classroom/shared-network profile with capacity assumptions and abuse tradeoffs; add 100-user successful session/API flow tests and real-Redis identifier-limit coverage.
 - Make DRF throttle rate overrides effective at throttle instantiation instead of retaining an import-time rate snapshot.
 - Add a complete upgrade checklist with evidence status and API-key rotation regression coverage; stabilize Redis concurrency tests against fixed-window boundary rollover.
+- Add configurable `DATABASE_URL` parsing with explicit `DB_*` precedence, PostgreSQL/MySQL connection options, Redis key-prefix and socket settings, upload-count limits, session/CSRF lifetime controls, legacy PBKDF2-SHA1 compatibility, exact production-host validation, Permissions-Policy, and private-response cache helpers.
+- Centralize configuration, hosting, private-media, object-storage, PWA/WebSocket, and platform guidance in the packaged human and AI-agent documentation; add coverage for the SQLite `:memory:` URL edge case and final installed-package inspection.
 
 ## 1.0.0
 
