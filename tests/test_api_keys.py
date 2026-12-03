@@ -69,7 +69,6 @@ def test_consumer_scope_controls_authorized_endpoint(settings):
     client = APIClient()
     client.credentials(HTTP_AUTHORIZATION=f"ApiKey {value}")
     assert client.get("/consumer/records/").status_code == 200
-
     _, _, limited_value = _key(email="write-service@example.com", scopes=("records:write",))
     client.credentials(HTTP_AUTHORIZATION=f"ApiKey {limited_value}")
     assert client.get("/consumer/records/").status_code == 403
@@ -123,4 +122,3 @@ def test_consumer_key_rotation_revokes_old_value_and_preserves_scope(settings):
     assert client.get("/consumer/records/").status_code == 401
     client.credentials(HTTP_AUTHORIZATION=f"ApiKey {new_value}")
     assert client.get("/consumer/records/").status_code == 200
-
