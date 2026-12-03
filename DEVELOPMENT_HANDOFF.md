@@ -286,3 +286,4 @@ Confirmed findings fixed in this checkpoint:
 - Final RC tests: API/session example checks and WSGI/ASGI imports passed;
   Ruff and PR-range diff checks passed; a fresh isolated `redis:7-alpine`
   server 7.4.12 run passed **57 tests with 2 database-test skips**.
+- Release-candidate documentation/version checkpoint: `e240b8c633b8aa7ca17b2a56a62338eae110694f`.
