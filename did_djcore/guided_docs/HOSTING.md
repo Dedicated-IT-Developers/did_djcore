@@ -118,8 +118,9 @@ Example local MariaDB run:
 docker run --rm --name did-djcore-mariadb-it \
   --label did-djcore.disposable=true \
   -e MARIADB_ROOT_PASSWORD=local-only-password \
+  -e MARIADB_ROOT_HOST=% \
   -p 127.0.0.1:43306:3306 -d mariadb:11
-until docker exec did-djcore-mariadb-it mariadb-admin ping -uroot -plocal-only-password --silent; do sleep 1; done
+until docker exec did-djcore-mariadb-it mariadb -h127.0.0.1 -uroot -plocal-only-password -e 'SELECT 1' >/dev/null 2>&1; do sleep 1; done
 .venv/bin/python -m pip install PyMySQL
 DID_DJCORE_RUN_DB_INTEGRATION=1 \
 DID_DJCORE_DISPOSABLE_DB_ACK=I-ACKNOWLEDGE-DISPOSABLE-DB \

@@ -1,8 +1,9 @@
 """Opt-in migration tests for disposable local PostgreSQL and MySQL services.
 
-These tests deliberately require an explicit disposable flag and reject
-non-local hosts. They create one uniquely named database per test and drop
-only that database in a finally block.
+These tests deliberately require an explicit disposable flag, a labeled
+temporary Docker container, and reject non-local hosts. They create one
+uniquely named database per test and drop only that database in a finally
+block.
 """
 
 from __future__ import annotations
@@ -163,6 +164,13 @@ def _consumer_environment(package_root: Path, consumer_root: Path, url: str, *, 
             "PYTHONPATH": os.pathsep.join((str(package_root), str(consumer_root))),
         }
     )
+    if parsed.scheme.startswith("mysql"):
+        # Django's MySQL backend imports MySQLdb. Keep the compatibility shim
+        # inside the disposable consumer; it is removed with tmp_path.
+        (consumer_root / "sitecustomize.py").write_text(
+            "import pymysql; pymysql.install_as_MySQLdb()\n",
+            encoding="utf-8",
+        )
     if current:
         environment["DATABASE_URL"] = url
         for name in ("DB_ENGINE", "DB_NAME", "DB_USER", "DB_PASSWORD", "DB_HOST", "DB_PORT"):
