@@ -221,6 +221,166 @@ def test_api_identifier_budget_is_shared_across_client_ips():
     assert third["Retry-After"]
 
 
+def _distinct_users(count=100):
+    return [
+        make_user(email=f"limit-user-{index}@example.com")
+        for index in range(count)
+    ]
+
+
+def test_session_login_network_limit_covers_100_distinct_users():
+    _distinct_users()
+    responses = [
+        Client().post(
+            reverse("core_auth:login"),
+            {"email": f"limit-user-{index}@example.com", "password": "wrong-password"},
+            REMOTE_ADDR="198.51.100.20",
+        )
+        for index in range(100)
+    ]
+    assert [response.status_code for response in responses[:10]] == [200] * 10
+    assert all(response.status_code == 429 for response in responses[10:])
+
+
+def test_session_register_network_limit_covers_100_distinct_users():
+    responses = [
+        Client().post(
+            reverse("core_auth:register"),
+            {
+                "email": f"new-limit-user-{index}@example.com",
+                "first_name": "Limit",
+                "last_name": "User",
+                "password1": "A-long-test-password-123!",
+                "password2": "A-long-test-password-123!",
+            },
+            REMOTE_ADDR="198.51.100.21",
+        )
+        for index in range(100)
+    ]
+    assert [response.status_code for response in responses[:5]] == [302] * 5
+    assert all(response.status_code == 429 for response in responses[5:])
+
+
+@pytest.mark.parametrize(
+    ("endpoint", "payload_factory", "package_rate", "drf_rate", "allowed"),
+    [
+        (
+            "/api/auth/login/",
+            lambda index: {
+                "email": f"limit-user-{index}@example.com",
+                "password": "wrong-password",
+            },
+            "10/m",
+            "1000/min",
+            10,
+        ),
+        (
+            "/api/auth/register/",
+            lambda index: {
+                "email": f"api-limit-user-{index}@example.com",
+                "first_name": "Limit",
+                "last_name": "User",
+                "password": "A-long-test-password-123!",
+            },
+            "5/m",
+            "1000/min",
+            5,
+        ),
+    ],
+)
+def test_api_package_network_limit_covers_100_distinct_users(
+    endpoint, payload_factory, package_rate, drf_rate, allowed
+):
+    if endpoint.endswith("login/"):
+        _distinct_users()
+    with override_settings(
+        REST_FRAMEWORK={
+            "DEFAULT_THROTTLE_RATES": {
+                "api_login": drf_rate,
+                "api_register": drf_rate,
+            }
+        },
+        CORE_CONFIG={
+            "CORE": {
+                "PUBLIC_ORIGIN": "http://testserver",
+                "AUTH_LOGIN_RATE": package_rate,
+                "AUTH_REGISTER_RATE": package_rate,
+            }
+        },
+    ):
+        responses = [
+            APIClient().post(
+                endpoint,
+                payload_factory(index),
+                format="json",
+                REMOTE_ADDR="198.51.100.22",
+            )
+            for index in range(100)
+        ]
+    assert sum(response.status_code != 429 for response in responses) == allowed
+    assert all(response.status_code == 429 for response in responses[allowed:])
+
+
+@pytest.mark.parametrize(
+    ("endpoint", "payload_factory", "package_rate", "drf_rate", "allowed"),
+    [
+        (
+            "/api/auth/login/",
+            lambda index: {
+                "email": f"drf-limit-user-{index}@example.com",
+                "password": "wrong-password",
+            },
+            "1000/m",
+            "10/min",
+            10,
+        ),
+        (
+            "/api/auth/register/",
+            lambda index: {
+                "email": f"drf-api-limit-user-{index}@example.com",
+                "first_name": "Limit",
+                "last_name": "User",
+                "password": "A-long-test-password-123!",
+            },
+            "1000/m",
+            "5/min",
+            5,
+        ),
+    ],
+)
+def test_api_drf_network_limit_covers_100_distinct_users(
+    endpoint, payload_factory, package_rate, drf_rate, allowed
+):
+    if endpoint.endswith("login/"):
+        _distinct_users()
+    with override_settings(
+        REST_FRAMEWORK={
+            "DEFAULT_THROTTLE_RATES": {
+                "api_login": drf_rate,
+                "api_register": drf_rate,
+            }
+        },
+        CORE_CONFIG={
+            "CORE": {
+                "PUBLIC_ORIGIN": "http://testserver",
+                "AUTH_LOGIN_RATE": package_rate,
+                "AUTH_REGISTER_RATE": package_rate,
+            }
+        },
+    ):
+        responses = [
+            APIClient().post(
+                endpoint,
+                payload_factory(index),
+                format="json",
+                REMOTE_ADDR="198.51.100.23",
+            )
+            for index in range(100)
+        ]
+    assert sum(response.status_code != 429 for response in responses) == allowed
+    assert all(response.status_code == 429 for response in responses[allowed:])
+
+
 def test_api_role_permission_allows_admin_and_denies_regular_user():
     regular = make_user(email="regular@example.com", role="customer")
     admin = make_user(email="admin@example.com", role="admin")

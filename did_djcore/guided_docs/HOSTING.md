@@ -24,6 +24,28 @@ database, Redis service, storage policy, and deployment secrets.
    consumer project's server and ensure the server imports its configured
    entry point.
 
+## Shared-network security profile
+
+For an office, school, or mobile-carrier network, start with both the package
+and DRF budgets enabled rather than raising only one layer:
+
+```text
+AUTH_LOGIN_RATE=10/m
+AUTH_REGISTER_RATE=5/m
+AUTH_LOGIN_IDENTIFIER_RATE=20/m
+AUTH_REGISTER_IDENTIFIER_RATE=5/h
+API_LOGIN_RATE=10/min
+API_REGISTER_RATE=5/min
+CORE_ENABLE_REDIS=true
+CORE_REDIS_REQUIRED=true
+```
+
+The network budgets are shared by every user behind the source IP; the
+identifier budgets continue to limit repeated attempts for one normalized
+email across different IPs. Tune both network layers together for a known
+high-volume network, keep identifier limits in place, and verify the effective
+limits from every web worker using the production cache service.
+
 ## Proxy and private files
 
 Only set `CORE_TRUST_PROXY=true` when the immediate proxy network is known and
