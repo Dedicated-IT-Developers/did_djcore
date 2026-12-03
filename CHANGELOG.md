@@ -22,6 +22,8 @@
 - Add disposable legacy-schema migration coverage and a locally verifiable production-settings hosting check.
 - Add 100-attempt session/API shared-network tests that isolate package and DRF throttle layers, and add a disposable consumer upgrade test from `origin/main` through current migrations with password/authentication checks.
 - Document a secure shared-network starting profile and explicitly list remaining consumer/provider verification work.
+- Add consumer-level API-key scope, expiry, revocation, inactive-owner, and protected-endpoint tests.
+- Add one authoritative configuration reference linked from the detailed human and AI-agent manuals, plus a defaults-alignment regression test.
 
 ## 1.0.0
 
