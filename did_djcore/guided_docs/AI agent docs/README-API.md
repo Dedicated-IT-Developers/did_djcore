@@ -2,6 +2,9 @@
 
 This guide contains the **API-based authentication implementation** for `did-djcore`. It assumes the general Django project setup in `README.md` has already been completed.
 
+> **Configuration authority:** Read [../CONFIGURATION.md](../CONFIGURATION.md)
+> for defaults and the combined package/DRF rate-limit profile.
+
 
 > **Flow:** General setup → API URL configuration → authentication UI → CSP events → registration → password/reset templates → authenticated profile → role portal → security/rate limiting → production environment → permissions.
 

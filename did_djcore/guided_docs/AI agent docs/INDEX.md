@@ -1,5 +1,12 @@
 # Agent documentation index
 
-Canonical entry point: ../START-HERE.md. Read it first for shared setup and example commands. Then use ../README-API.md for API/JWT projects or ../README-SESSION.md for session projects. For security and code architecture consult SECURITY.md, API-ARCHITECTURE.md, SESSION-ARCHITECTURE.md, and WORKFLOW.md. Package version is 1.0.0; distribution `did-djcore`, import `did_djcore`. Preserve the Django app label `django_project_core_settings` when migrating existing databases. Project-specific business rules and user models remain in the consumer project.
+Canonical entry point: ../START-HERE.md. Read [../CONFIGURATION.md](../CONFIGURATION.md)
+first for authoritative settings, then use ../README-API.md for API/JWT projects
+or ../README-SESSION.md for session projects. For security and code architecture
+consult SECURITY.md, API-ARCHITECTURE.md, SESSION-ARCHITECTURE.md, and WORKFLOW.md.
+Package version is 1.0.0; distribution `did-djcore`, import `did_djcore`.
+Preserve the Django app label `django_project_core_settings` when migrating
+existing databases. Project-specific business rules and user models remain in
+the consumer project.
 
 For private media follow ../START-HERE.md; use the private storage alias, enforce object authorization, and verify deployment access controls. For production, provider configuration, and existing-database upgrades also read ../HOSTING.md.

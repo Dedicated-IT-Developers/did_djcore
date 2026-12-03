@@ -221,6 +221,52 @@ def test_api_identifier_budget_is_shared_across_client_ips():
     assert third["Retry-After"]
 
 
+def test_documented_profile_applies_all_api_throttle_layers_to_100_users():
+    _distinct_users()
+    login_responses = [
+        APIClient().post(
+            "/api/auth/login/",
+            {"email": f"limit-user-{index}@example.com", "password": "wrong-password"},
+            format="json",
+            REMOTE_ADDR="198.51.100.30",
+        )
+        for index in range(100)
+    ]
+    register_responses = [
+        APIClient().post(
+            "/api/auth/register/",
+            {
+                "email": f"combined-limit-user-{index}@example.com",
+                "first_name": "Limit",
+                "last_name": "User",
+                "password": "A-long-test-password-123!",
+            },
+            format="json",
+            REMOTE_ADDR="198.51.100.31",
+        )
+        for index in range(100)
+    ]
+    assert [response.status_code for response in login_responses[:10]] == [401] * 10
+    assert all(response.status_code == 429 for response in login_responses[10:])
+    assert [response.status_code for response in register_responses[:5]] == [201] * 5
+    assert all(response.status_code == 429 for response in register_responses[5:])
+
+
+def test_documented_identifier_profile_spans_different_client_ips():
+    user = make_user(email="documented-profile@example.com")
+    responses = [
+        APIClient().post(
+            "/api/auth/login/",
+            {"email": user.email, "password": "wrong-password"},
+            format="json",
+            REMOTE_ADDR=f"198.51.100.{40 + index}",
+        )
+        for index in range(21)
+    ]
+    assert all(response.status_code == 401 for response in responses[:20])
+    assert responses[20].status_code == 429
+
+
 def _distinct_users(count=100):
     return [
         make_user(email=f"limit-user-{index}@example.com")

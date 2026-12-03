@@ -2,6 +2,9 @@
 
 This guide contains the **API-based authentication implementation** for `did-djcore`. It assumes the general Django project setup in `README.md` has already been completed.
 
+> **Configuration authority:** [CONFIGURATION.md](CONFIGURATION.md) defines
+> the package defaults and combined package/DRF rate-limit profile.
+
 Browser examples below illustrate the API exchange. Their `sessionStorage`
 demo remains readable by injected scripts; a production browser should use a
 backend-for-frontend or the package's CSRF-protected session flow where

@@ -5,6 +5,10 @@ Description: Reusable Django core settings for quickly configuring projects with
 The two guides below contain the complete session and API workflows, including
 frontend origins, activation resend, and optional API keys.
 
+> **Configuration authority:** Read [CONFIGURATION.md](CONFIGURATION.md) for
+> the complete package defaults and secure production profile. The examples
+> below are workflow-specific and must remain aligned with that reference.
+
 > **Purpose**
 >
 > This README is the **general setup guide** for `did-djcore`. It covers the common Django project foundation, custom user model, environment configuration, package settings, URL integration, and general security/error handling.
