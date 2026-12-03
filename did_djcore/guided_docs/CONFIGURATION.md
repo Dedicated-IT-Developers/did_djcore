@@ -53,7 +53,8 @@ is not the current working directory.
 | `ALLOW_ROLE_ON_REGISTRATION` | `false` | boolean | Public role selection is disabled unless explicitly enabled. |
 | `ROLES_ON_REGISTRATION` | empty | comma-separated unprivileged roles | Requires matching model choices; never expose privileged roles. |
 | `AUTH_DENY_BEHAVIOR` | `redirect` | `redirect` or `forbidden` | Session denial behavior. |
-| `AUTH_VERIFY_HOURS`, `AUTH_RESET_SECONDS` | `24`, `3600` | positive seconds | Activation and reset token windows. |
+| `AUTH_VERIFY_HOURS` | `24` | positive hours | Activation token window. |
+| `AUTH_RESET_SECONDS` | `3600` | positive seconds | Password-reset token window. |
 | `PASSWORD_MIN_LENGTH` | `12` | positive integer | Consumer password minimum. |
 | `JWT_ACCESS_MINUTES`, `JWT_REFRESH_DAYS`, `JWT_ALGORITHM` | `15`, `1`, `HS256` | positive values / supported algorithm | JWT lifetimes and signing algorithm. |
 | `JWT_SIGNING_KEY` | `SECRET_KEY` | secret | Optional separate JWT secret. |

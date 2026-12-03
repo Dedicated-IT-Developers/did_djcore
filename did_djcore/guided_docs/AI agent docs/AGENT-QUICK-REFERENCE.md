@@ -17,7 +17,7 @@ installed distribution version.
 Read `../README.md`, then either `../README-API.md` plus `API-ARCHITECTURE.md`
 and `AUTH-API.md`, or `../README-SESSION.md` plus
 `SESSION-ARCHITECTURE.md` and `AUTH-SESSION.md`. Finish with `SECURITY.md` and
-`HOSTING.md` for deployment-specific work.
+`../HOSTING.md` for deployment-specific work.
 
 ## Add a feature to an existing project
 
@@ -29,8 +29,9 @@ from this card—use `CONFIGURATION.md`.
 
 ## Upgrade from django-project-core-settings
 
-Read `HOSTING.md`, `WORKFLOW.md`, `SECURITY.md`, and the migration section in
-`../START-HERE.md`. Preserve the `django_project_core_settings` app label and
+Read `../HOSTING.md` (especially “Before a production release” and
+“Disposable PostgreSQL/MySQL migration tests”), `WORKFLOW.md`, and
+`SECURITY.md`. Preserve the `django_project_core_settings` app label and
 existing password hashes, run migrations on a disposable copy first, and
 verify authentication and package tables before production planning.
 

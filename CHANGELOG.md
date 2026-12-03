@@ -14,6 +14,10 @@
   workflows, and Redis guidance.
 - Added automated documentation-link, configuration-alignment, out-of-root
   `.env` discovery, and wheel/sdist documentation-content checks.
+- Corrected packaged agent-guide paths and migration references, separated
+  activation hours from password-reset seconds in the configuration matrix,
+  and made installed-doc discovery work via `importlib.util.find_spec`
+  without importing Django settings. Added clean-wheel discovery coverage.
 - Verified disposable consumer migrations with PostgreSQL 16.16 using
   psycopg 3.3.9 and MariaDB 11.8.10 using PyMySQL 1.2.4 plus a temporary
   consumer-local MySQLdb shim. `mysqlclient` remains unverified because its

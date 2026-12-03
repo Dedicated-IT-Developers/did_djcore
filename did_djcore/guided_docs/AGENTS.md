@@ -8,7 +8,7 @@ version-matched `guided_docs/CONFIGURATION.md` remains authoritative.
 
 ```bash
 python -c "import importlib.metadata; print(importlib.metadata.version('did-djcore'))"
-python -c "from pathlib import Path; import did_djcore; print(Path(did_djcore.__file__).parent / 'guided_docs')"
+python -c "from importlib.util import find_spec; from pathlib import Path; spec=find_spec('did_djcore'); print(Path(next(iter(spec.submodule_search_locations))) / 'guided_docs')"
 ```
 
 Read that directory's `START-HERE.md`, `CONFIGURATION.md`, and

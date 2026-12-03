@@ -53,6 +53,30 @@ def test_legacy_agent_paths_are_not_current_references():
     assert "docs/WORKFLOW.md" not in prompt
 
 
+def test_agent_quick_reference_uses_packaged_relative_paths():
+    quick_reference = (
+        DOCS / "AI agent docs" / "AGENT-QUICK-REFERENCE.md"
+    ).read_text(encoding="utf-8")
+    assert "`../HOSTING.md`" in quick_reference
+    assert "Disposable PostgreSQL/MySQL migration tests" in quick_reference
+    assert "migration section in\n`../START-HERE.md`" not in quick_reference
+    for relative in (
+        "../START-HERE.md",
+        "../CONFIGURATION.md",
+        "../README.md",
+        "../README-API.md",
+        "../README-SESSION.md",
+        "../HOSTING.md",
+        "API-ARCHITECTURE.md",
+        "AUTH-API.md",
+        "SESSION-ARCHITECTURE.md",
+        "AUTH-SESSION.md",
+        "SECURITY.md",
+        "WORKFLOW.md",
+    ):
+        assert ((DOCS / "AI agent docs" / relative).resolve()).is_file(), relative
+
+
 def test_configuration_reference_covers_effective_defaults():
     reference = (DOCS / "CONFIGURATION.md").read_text(encoding="utf-8")
     core = copy_defaults()["CORE"]
@@ -97,3 +121,35 @@ def test_built_distribution_contains_required_documentation():
         package_path = f"did_djcore/guided_docs/{relative}"
         assert package_path in wheel_names
         assert any(name.endswith(package_path) for name in sdist_names)
+
+
+def test_clean_wheel_discovers_docs_without_importing_package(tmp_path):
+    wheel_path = os.getenv("DID_DJCORE_WHEEL_PATH")
+    if not wheel_path:
+        pytest.skip("set DID_DJCORE_WHEEL_PATH to test a clean wheel install")
+    target = tmp_path / "site"
+    subprocess.run(
+        [sys.executable, "-m", "pip", "install", "--no-deps", "--target", str(target), wheel_path],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    env = os.environ.copy()
+    env.update({"PYTHONPATH": str(target)})
+    for name in ("DJANGO_ENV", "SECRET_KEY", "DATABASE_URL", "DB_ENGINE", "CORE_PUBLIC_ORIGIN"):
+        env.pop(name, None)
+    code = (
+        "import sys; from importlib.util import find_spec; from pathlib import Path; "
+        "assert 'did_djcore' not in sys.modules; spec=find_spec('did_djcore'); "
+        "path=Path(next(iter(spec.submodule_search_locations))) / 'guided_docs' / 'START-HERE.md'; "
+        "assert path.is_file(); assert 'did_djcore' not in sys.modules; print(path)"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=tmp_path,
+        env=env,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert result.stdout.strip().endswith("guided_docs/START-HERE.md")

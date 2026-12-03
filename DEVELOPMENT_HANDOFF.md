@@ -330,3 +330,30 @@ Confirmed findings fixed in this checkpoint:
   entries, with no `.pyc`, `__pycache__`, or SQLite artifacts. A secret-pattern
   review found no credentials or private keys; only documented placeholders and
   local-only test passwords remain.
+
+## Documentation discovery correction checkpoint (current working changes)
+
+- Corrected `AI agent docs/AGENT-QUICK-REFERENCE.md` to use `../HOSTING.md`
+  from its packaged subdirectory and to name the actual HOSTING sections for
+  production release and disposable PostgreSQL/MySQL migration testing. It no
+  longer refers to a nonexistent migration section in `START-HERE.md`.
+- Corrected the authoritative configuration units: `AUTH_VERIFY_HOURS` is a
+  24-hour activation window and `AUTH_RESET_SECONDS` is a 3600-second reset
+  window. Other grouped table entries were reviewed against the builder and
+  defaults; upload sizes are bytes, upload counts are counts, cookie/token
+  lifetimes are seconds/days as named, and Redis/DB timeouts are seconds.
+- Root README and the copyable `AGENTS.md` now discover installed docs using
+  `importlib.util.find_spec` and `submodule_search_locations`, without
+  importing `did_djcore` or building Django settings. `tests/test_documentation.py`
+  removes production variables and verifies this against a clean wheel.
+- Documentation checks now cover quick-reference relative paths and actual
+  HOSTING migration references. With the rebuilt RC wheel/sdist, the focused
+  documentation/configuration suite was **8 passed**; the full suite was
+  **58 passed, 8 skipped**. Ruff and diff checks passed. The 8 full-suite
+  skips are the existing opt-in Redis/database tests plus the artifact checks
+  when their environment variables are not supplied; artifact-enabled focused
+  tests had no skips.
+- Rebuilt `did_djcore-1.0.0rc1-py3-none-any.whl` and
+  `did_djcore-1.0.0rc1.tar.gz`; direct inspection found 121 wheel and 179
+  sdist entries, with no bytecode, cache-directory, or SQLite artifacts. No
+  release was created and no PyPI publication occurred.
