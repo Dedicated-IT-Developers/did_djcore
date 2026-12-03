@@ -118,3 +118,6 @@ Verification after this checkpoint:
 The working tree was reviewed for secrets and generated artifacts before the
 checkpoint. Only placeholder credentials/URLs in examples and test fixtures
 are present. The branch remains unmerged; nothing was deployed or published.
+
+Follow-up documentation checkpoint: `6fbd34cbc0f03d2e940f69c74753c6e588e08a4c`
+(`Clarify upgrade checklist status classes`).
