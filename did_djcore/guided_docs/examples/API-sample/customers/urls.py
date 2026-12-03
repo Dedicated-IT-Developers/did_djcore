@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import *
+from .views import CustomersDashboardAPIView, customers_dashboard_view
 urlpatterns = [
     # ----------------------------------------------------
     # Pages

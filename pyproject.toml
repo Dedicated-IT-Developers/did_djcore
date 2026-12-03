@@ -50,6 +50,11 @@ full = [
     "django-redis>=7,<8",
 ]
 
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "tests.settings"
+python_files = ["test_*.py", "*_test.py"]
+testpaths = ["tests"]
+
 [tool.setuptools.packages.find]
 include = ["did_djcore*"]
 

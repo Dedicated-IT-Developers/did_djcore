@@ -1,0 +1,65 @@
+from concurrent.futures import ThreadPoolExecutor
+
+import pytest
+from django.core.cache import cache
+from django.test import override_settings
+
+from did_djcore.auth.rate_limit import _consume, email_key
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture(autouse=True)
+def clear_cache():
+    cache.clear()
+    yield
+    cache.clear()
+
+
+def test_identifier_key_normalizes_email():
+    class Request:
+        POST = {"email": " Alice@Example.com "}
+        GET = {}
+
+    assert email_key()(Request()) == "email:alice@example.com"
+
+
+def test_limiter_key_does_not_expose_identifier():
+    from django.core.cache.backends.locmem import LocMemCache
+    from django.core.cache import caches
+
+    sensitive = ["sensitive.person@example.com", "account-number-938475"]
+    assert _consume("login:" + sensitive[0] + ":" + sensitive[1], "2/m")[0]
+    backend = caches["default"]
+    assert isinstance(backend, LocMemCache)
+    stored_keys = [str(key) for key in backend._cache]
+    assert stored_keys
+    assert not any(identifier in key for identifier in sensitive for key in stored_keys)
+
+
+def test_fixed_window_limiter_enforces_quota():
+    assert _consume("shared-network", "2/m")[0]
+    assert _consume("shared-network", "2/m")[0]
+    allowed, retry_after = _consume("shared-network", "2/m")
+    assert not allowed
+    assert retry_after > 0
+
+
+@pytest.mark.parametrize("fail_closed,expected", [(True, False), (False, True)])
+def test_cache_outage_obeys_fail_closed_setting(monkeypatch, fail_closed, expected):
+    def unavailable(*args, **kwargs):
+        raise RuntimeError("cache unavailable")
+
+    monkeypatch.setattr("did_djcore.auth.rate_limit.cache.add", unavailable)
+    with override_settings(CORE_CONFIG={"CORE": {"RATE_LIMIT_FAIL_CLOSED": fail_closed}}):
+        allowed, _ = _consume("outage", "3/m")
+    assert allowed is expected
+
+
+def test_concurrent_first_bucket_requests_are_counted(monkeypatch):
+    from did_djcore.auth import rate_limit
+
+    cache.clear()
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        results = list(pool.map(lambda _: rate_limit._consume("race", "5/m")[0], range(32)))
+    assert sum(results) == 5

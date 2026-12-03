@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add isolated pytest settings and initial rate-limit tests; add WSGI/ASGI entry points to both bundled examples and resolve Ruff findings.
+- Verify both example projects with Django system checks and migrations; import WSGI/ASGI entry points.
+- Baseline verification: 6 tests passed, Ruff passed. Pytest emits eight Django `RemovedInDjango2028Warning` messages because package settings currently populate legacy `EMAIL_*` setting names; investigate migration to Django's `MAILERS` settings before Django 6.2+ support.
 - Add independent login and registration identifier budgets and hash limiter keys.
 - Normalize trusted HTTPS scheme on ASGI requests.
 - Login and registration network defaults changed; existing environment values retain precedence.
