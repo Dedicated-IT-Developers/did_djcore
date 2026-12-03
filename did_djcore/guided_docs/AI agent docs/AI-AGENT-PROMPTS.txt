@@ -1,135 +1,105 @@
 AI AGENT PROMPT PREFIXES
 =========================
 
-How to use:
-Copy ONE of the following paragraphs first, then append the actual task.
+How to use: copy one prompt, append the task, and give the agent the
+repository's own AGENTS.md instructions. These prompts route to the
+version-matched DID-DJCore documentation shipped with the installed package;
+they do not replace that documentation.
 
-The prompts assume this documentation exists:
+Read `did_djcore/guided_docs/AI agent docs/AGENT-QUICK-REFERENCE.md` and
+`did_djcore/guided_docs/START-HERE.md` first. Then read
+`did_djcore/guided_docs/CONFIGURATION.md` and the matching API or session
+manual. In an installed consumer, locate the same files beside the imported
+`did_djcore` package rather than assuming a project `docs/` directory.
 
-```text
-docs/
-├── AI-AGENT.md
-├── DJANGO-CORE-SETTINGS.md
-├── AUTH-API.md
-├── AUTH-SESSION.md
-├── API-ARCHITECTURE.md
-├── SESSION-ARCHITECTURE.md
-├── SECURITY.md
-└── WORKFLOW.md
-```
+The old `DJANGO-CORE-SETTINGS.md` name and project `docs/` layout are legacy
+references from the predecessor package. They are retained only in migration
+history and attribution, not as current file paths.
 
 ------------------------------------------------------------
 1. GENERAL — DEFAULT PROMPT
 ------------------------------------------------------------
 
-Before doing the task, read and follow the AI agent documentation in the project's `docs/` directory, especially `AI-AGENT.md`, `DJANGO-CORE-SETTINGS.md`, `SECURITY.md`, and `WORKFLOW.md`. Determine whether this is a new project or an existing-project update, determine whether it uses API/JWT or session/form authentication, and then read the matching `API-ARCHITECTURE.md` or `SESSION-ARCHITECTURE.md` before coding. For a new project, use the documented architecture as the default; for an existing project, inspect the current architecture first and preserve it unless the task requires an architectural change. Treat the actual repository implementation as the final authority, do not invent package APIs, do not duplicate existing functionality, and verify the affected flow after implementation.
+Before doing the task, read the installed package's version-matched
+`guided_docs/START-HERE.md`, `guided_docs/CONFIGURATION.md`,
+`guided_docs/AI agent docs/SECURITY.md`, and `WORKFLOW.md`. Determine whether
+this is a new project or an existing-project update and whether it uses
+API/JWT or session/form authentication. Read the matching architecture guide
+before coding. Preserve existing project architecture and security rules,
+treat the implementation as the final API authority, and verify the affected
+flow after implementation.
 
 [PASTE YOUR TASK HERE]
-
 
 ------------------------------------------------------------
 2. NEW PROJECT
 ------------------------------------------------------------
 
-Before creating the system, read `docs/AI-AGENT.md`, `docs/DJANGO-CORE-SETTINGS.md`, `docs/WORKFLOW.md`, and `docs/SECURITY.md`. Determine whether the system will use API/JWT or session/form authentication, then read the corresponding `docs/API-ARCHITECTURE.md` or `docs/SESSION-ARCHITECTURE.md`. Use the documented architecture as the default starting structure. For API projects, use the feature-oriented `app/api/` structure with CBV-first DRF views, serializers, services, selectors when needed, permissions, and API URLs. For session projects, use CBV-first for CRUD/form workflows with forms, services, selectors when needed, permissions, views, URLs, templates, and FBV for simple actions. Establish the architecture before implementing application features.
+Read `START-HERE.md`, `CONFIGURATION.md`, `WORKFLOW.md`, and `SECURITY.md`.
+Choose API/JWT or session/form authentication, then read the corresponding
+architecture and authentication guide. Use the documented project structure
+as a starting point, keep business rules in the consumer, and establish
+authentication, authorization, CSRF/CORS, rate limits, and migrations before
+feature work.
 
 [PASTE YOUR NEW PROJECT REQUIREMENTS HERE]
-
 
 ------------------------------------------------------------
 3. EXISTING PROJECT UPDATE
 ------------------------------------------------------------
 
-Before changing the project, read `docs/AI-AGENT.md`, `docs/WORKFLOW.md`, `docs/SECURITY.md`, and the matching architecture/authentication documentation. Inspect the existing project structure and determine how the current feature is organized before deciding where new code belongs. Compare the current structure with the recommended architecture, but do not perform an unnecessary refactor. Preserve working authentication, authorization, URLs, package integration, CSP, CSRF, Redis, and rate limiting. Make the smallest appropriate architectural change required by the task and verify the affected behavior.
+Inspect the current project structure and authentication flow first. Read
+`START-HERE.md`, `CONFIGURATION.md`, `WORKFLOW.md`, `SECURITY.md`, and the
+matching architecture guide. Make the smallest appropriate change; preserve
+routes, app labels, migrations, user data, package integration, CSP/CSRF,
+Redis, rate limiting, and object authorization.
 
 [PASTE YOUR UPDATE TASK HERE]
 
-
 ------------------------------------------------------------
-4. NEW API FEATURE
+4. API FEATURE
 ------------------------------------------------------------
 
-Before implementing this API feature, read `docs/AI-AGENT.md`, `docs/API-ARCHITECTURE.md`, `docs/AUTH-API.md`, `docs/SECURITY.md`, and `docs/WORKFLOW.md`. Follow the documented API architecture: keep API code inside the owning Django app, use an `api/` package for non-trivial features, use CBV-first DRF views, use serializers for validation/representation, services for business operations, selectors only for complex/reusable reads, permissions for authorization, and API URLs for routing. Use FBV only when the endpoint is genuinely simpler as a function. Reuse the package's existing JWT/authentication and centralized request/refresh mechanisms.
+Read `API-ARCHITECTURE.md`, `AUTH-API.md`, `SECURITY.md`, and
+`CONFIGURATION.md`. Keep API code in the owning app, use serializers for
+validation, services for business operations, permissions for authorization,
+and CBV-first DRF views. Preserve the package's JWT, API-key scope, refresh,
+revocation, CORS, CSRF, and rate-limit behavior.
 
 [PASTE YOUR API TASK HERE]
 
-
 ------------------------------------------------------------
-5. NEW SESSION FEATURE
+5. SESSION FEATURE
 ------------------------------------------------------------
 
-Before implementing this session-based feature, read `docs/AI-AGENT.md`, `docs/SESSION-ARCHITECTURE.md`, `docs/AUTH-SESSION.md`, `docs/SECURITY.md`, and `docs/WORKFLOW.md`. Follow the documented session architecture: use CBV-first for normal CRUD/form workflows, forms for input validation, services for business operations, selectors only when needed, permissions/mixins/decorators for authorization, and FBV for small explicit actions. Preserve Django session authentication, CSRF protection, role checks, permission checks, object ownership checks, and appropriate rate limiting.
+Read `SESSION-ARCHITECTURE.md`, `AUTH-SESSION.md`, `SECURITY.md`, and
+`CONFIGURATION.md`. Use Django forms and CBVs for normal workflows, services
+for non-trivial operations, and permissions/mixins/decorators for ownership
+and role checks. Preserve session authentication, CSRF, logout, and rate
+limits.
 
 [PASTE YOUR SESSION TASK HERE]
 
-
 ------------------------------------------------------------
-6. API CRUD FEATURE
-------------------------------------------------------------
-
-Before implementing this CRUD API, read `docs/API-ARCHITECTURE.md` and the relevant package/authentication/security documentation. Use the smallest appropriate DRF CBV abstraction: generic views for straightforward CRUD or a ViewSet when the resource naturally forms a RESTful resource. Keep validation in serializers, business operations in services, complex reusable reads in selectors when justified, and authorization in permission classes. Keep the API view thin and do not put a large business workflow inside `get()`, `post()`, `put()`, `patch()`, or `delete()`.
-
-[PASTE YOUR CRUD REQUIREMENTS HERE]
-
-
-------------------------------------------------------------
-7. SESSION CRUD FEATURE
+6. BUG FIX / REFACTOR / DATABASE CHANGE
 ------------------------------------------------------------
 
-Before implementing this CRUD feature, read `docs/SESSION-ARCHITECTURE.md` and the relevant package/authentication/security documentation. Use Django CBVs such as `ListView`, `DetailView`, `CreateView`, `UpdateView`, and `DeleteView` for standard CRUD/form workflows. Use `forms.py` for validation and `services.py` for business operations when the workflow is non-trivial. Use FBV only when a simple action is clearer as a function. Keep authentication and authorization server-side.
+Trace the current implementation before changing it. Read the relevant
+architecture, security, workflow, and configuration documents. Do not perform
+an unnecessary refactor or change the consumer's app labels and authentication
+relationships. Add migrations, preserve existing password hashes, and test
+unauthorized, wrong-role, invalid-input, and error cases as applicable.
 
-[PASTE YOUR CRUD REQUIREMENTS HERE]
-
-
-------------------------------------------------------------
-8. BUG FIX / ERROR
-------------------------------------------------------------
-
-Before fixing this issue, read the relevant files in `docs/` and inspect the current source code that produces the error. Determine whether the project is API/JWT or session/form and read the matching architecture document. Do not immediately rewrite working components. Trace the existing flow, identify the actual cause, preserve the current architecture and package security model, and make the smallest correct change. After fixing it, verify the affected authenticated, unauthorized, validation, and error cases as applicable.
-
-[PASTE THE BUG/ERROR HERE]
-
+[PASTE YOUR TASK HERE]
 
 ------------------------------------------------------------
-9. REFACTOR
+7. TESTING AND FINAL VERIFICATION
 ------------------------------------------------------------
 
-Before refactoring, read `docs/AI-AGENT.md`, `docs/WORKFLOW.md`, the matching architecture document, and `docs/SECURITY.md`. Inspect the existing implementation first. Refactor only where the current feature benefits from the documented architecture. For API projects, consider separation into API views, serializers, services, selectors, and permissions. For session projects, consider forms, services, selectors, permissions, views, and templates. Preserve routes, authentication, authorization, CSP/CSRF, rate limiting, and externally visible behavior unless the task explicitly requires changes.
+Read the relevant version-matched documentation and existing test utilities.
+Test happy paths and security boundaries, including authentication, CSRF,
+permissions, ownership, rate limits, Redis failure behavior, migrations,
+system checks, and package integration as applicable. Report exact commands,
+counts, versions, and provider-specific items that were not tested.
 
-[PASTE YOUR REFACTORING TASK HERE]
-
-
-------------------------------------------------------------
-10. DATABASE / MODEL FEATURE
-------------------------------------------------------------
-
-Before changing the database model, read the relevant architecture and security documentation and inspect the existing models, migrations, authentication model, relationships, permissions, and ownership rules. Keep database structure in models, business workflows in services, and complex reads in selectors when justified. Do not modify `CustomUser` or authentication relationships unnecessarily. Create the required migrations and verify that the new model does not break existing authentication or authorization behavior.
-
-[PASTE YOUR MODEL/DATABASE TASK HERE]
-
-
-------------------------------------------------------------
-11. UI / TEMPLATE FEATURE
-------------------------------------------------------------
-
-Before changing the UI, read the relevant architecture, authentication, security, and workflow documents. Inspect the current templates, static JavaScript, routes, authentication flow, and CSP configuration. For API/JWT projects, use the existing centralized API request/refresh mechanism. For session projects, preserve Django forms and CSRF behavior. Do not weaken CSP or introduce unnecessary inline JavaScript. Keep UI concerns separate from business logic.
-
-[PASTE YOUR UI TASK HERE]
-
-
-------------------------------------------------------------
-12. TESTING
-------------------------------------------------------------
-
-Before writing tests, read the relevant architecture and security documentation and inspect the existing test structure. Test the feature according to its actual authentication architecture. Include the happy path and security boundaries: unauthenticated access, wrong role, missing permission, wrong object owner, invalid input, and rate limiting where applicable. For API/JWT flows test invalid/expired authentication and 401/403 behavior; for session flows test login-required, CSRF, redirects, permissions, and logout. Reuse existing test utilities.
-
-[PASTE YOUR TESTING TASK HERE]
-
-
-------------------------------------------------------------
-13. FINAL VERIFICATION
-------------------------------------------------------------
-
-Before reporting the task as complete, re-read the relevant `docs/` files and compare the implementation against the current repository. Verify that the selected architecture is being followed appropriately: API projects should use the documented API structure and CBV-first approach; session projects should use the documented session structure and CBV-first CRUD/form approach with FBV where simpler. Check migrations, URLs, settings, authentication, authorization, permissions, ownership checks, rate limiting, CSP, CSRF, Redis, and error handling as applicable. Run the relevant tests/checks and report exactly what changed, what was verified, and any remaining issue.
-
-[PASTE YOUR FINAL VERIFICATION REQUEST HERE]
+[PASTE YOUR VERIFICATION TASK HERE]

@@ -77,8 +77,9 @@ python -m pip install "did-djcore[full]"
 
 The base install supports sessions; use `[api]` for JWT and API keys, `[redis]`
 for Redis, or `[full]` for both. The
-[wheel consumer example](../examples/wheel_consumer/README.md) verifies a clean
-installation from a built wheel outside this source checkout.
+The [API example](examples/API-sample/README.md) and [session example](examples/SESSION-sample/README.md)
+show the corresponding start-to-finish workflows. A wheel consumer should copy
+one of those examples outside the source checkout and install the built wheel.
 
 
 ### Create the Django project

@@ -29,9 +29,24 @@ ASGI_APPLICATION = "config.asgi.application"
 
 DID-DJCore loads `.env` values without overriding variables supplied by the process environment. Keep secrets out of source control. Add only application-owned configuration to the project settings module.
 
-## Guided documentation
+## Version-matched documentation
 
-The `did_djcore/guided_docs/` directory is included in both the source archive and installed wheel. It contains the API, session, security, deployment, and AI-agent guides, plus runnable examples. Start with [`did_djcore/guided_docs/README.md`](did_djcore/guided_docs/README.md).
+The single documentation entry point is
+[`did_djcore/guided_docs/START-HERE.md`](did_djcore/guided_docs/START-HERE.md).
+It links to the general, API, session, configuration, hosting, security, and
+AI-agent guides. The same `guided_docs/` directory is included in the wheel
+and source distribution. In an installed consumer, locate documentation that
+matches the installed package—not a checkout or an unversioned website—with:
+
+```bash
+python -c "import importlib.metadata; print(importlib.metadata.version('did-djcore'))"
+python -c "from pathlib import Path; import did_djcore; print(Path(did_djcore.__file__).parent / 'guided_docs' / 'START-HERE.md')"
+```
+
+Use `AI agent docs/AGENT-QUICK-REFERENCE.md` for agent routing and copy
+`guided_docs/AGENTS.md` to a consumer project as its template. Configuration
+defaults and accepted environment values are authoritative only in
+`guided_docs/CONFIGURATION.md`; workflow guides contain contextual examples.
 
 ## Optional auth URLs
 

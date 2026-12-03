@@ -6,6 +6,69 @@ variables and `.env` values override them. The longer human and AI-agent
 manuals explain workflows and may repeat small examples, but new settings and
 default changes must be recorded here first.
 
+## Environment variable matrix
+
+This matrix follows the effective defaults in `settings/builder.py` and
+`config/defaults.py`. Boolean values accept `true`, `1`, `yes`, or `on` and
+their false equivalents, case-insensitively. Comma-separated values are
+trimmed; empty values mean an empty list. Process environment values override
+`.env`. Set `DJANGO_BASE_DIR` before importing settings when the project root
+is not the current working directory.
+
+| Variable | Default | Accepted values / prerequisite | Behavior |
+| --- | --- | --- | --- |
+| `DJANGO_ENV` | `dev` | `dev`, `test`, `prod` | `prod` enables production validation. |
+| `DJANGO_BASE_DIR` | current directory | existing path | Selects the project root and `.env`. |
+| `SECRET_KEY` | generated in dev/test | non-empty secret in production | Production fails if absent or insecure. |
+| `ALLOWED_HOSTS` | `localhost,127.0.0.1` in dev; empty in prod | comma-separated hosts | Production requires explicit exact hosts by default. |
+| `CORE_REQUIRE_EXACT_HOSTS` | `true` in prod, else `false` | boolean | Rejects wildcard/ambiguous production hosts. |
+| `CORE_PUBLIC_ORIGIN` | `http://localhost` | absolute HTTP(S) URL | Production requires HTTPS; used for auth links. |
+| `DB_ENGINE` | SQLite | Django backend path | Explicit `DB_*` values override `DATABASE_URL`. |
+| `DATABASE_URL` | unset | SQLite, PostgreSQL, or MySQL URL | Base connection; explicit `DB_*` values win per component. |
+| `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | SQLite `db.sqlite3`; others unset | strings | Override matching URL components. |
+| `DB_CONN_MAX_AGE` | `0` dev/test; `60` prod | non-negative seconds | Django connection reuse. |
+| `DB_SSLMODE` | unset | PostgreSQL libpq mode | PostgreSQL TLS/SSL option; needs a compatible driver. |
+| `DB_SSL_CA`, `DB_SSL_CERT`, `DB_SSL_KEY` | unset | filesystem paths | MySQL/MariaDB TLS options; keep files out of source control. |
+| `DB_CHARSET`, `DB_CONNECT_TIMEOUT` | unset | driver value / seconds | MySQL charset and DB connection timeout. |
+| `CORE_ENABLE_REDIS` | `false` | boolean | Enables shared Redis cache configuration. |
+| `CORE_REDIS_REQUIRED` | `false` dev; production policy | boolean | Fail closed when required Redis is unavailable. |
+| `REDIS_URL` | `redis://127.0.0.1:6379/1` | `redis://` or `rediss://` URL | Local Redis is for development; production needs private authenticated Redis. |
+| `REDIS_KEY_PREFIX` | `did-djcore` | non-empty string | Separates package keys in a shared Redis DB. |
+| `REDIS_SOCKET_CONNECT_TIMEOUT`, `REDIS_SOCKET_TIMEOUT` | `5` | positive seconds | Bounds Redis connection and operation waits. |
+| `REDIS_HEALTH_CHECK_INTERVAL` | `30` | non-negative seconds | Redis connection health-check interval. |
+| `CORE_ENABLE_RATE_LIMITING` | `true` | boolean | Enables package authentication limits. |
+| `CORE_ENABLE_API`, `CORE_ENABLE_API_KEYS`, `CORE_ENABLE_CORS` | `false` | boolean | Opt-in integrations; API/CORS also need dependencies and consumer URL integration. |
+| `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` | empty | comma-separated exact origins | CORS needs `CORE_ENABLE_CORS=true`; production origins should be HTTPS. |
+| `CORE_CORS_ALLOW_CREDENTIALS` | `false` | boolean | Only enable with an exact origin allow-list. |
+| `CORE_TRUST_PROXY` | `false` | boolean | Only enable with exact `CORE_TRUSTED_PROXY_CIDRS`. |
+| `CORE_TRUSTED_PROXY_CIDRS` | empty | comma-separated CIDRs | Immediate trusted proxy peers. |
+| `CORE_PERMISSIONS_POLICY` | `camera=(), microphone=(), geolocation=(), payment=(), usb=()` | Permissions-Policy value | Header emitted by security middleware. |
+| `CORE_PRIVATE_RESPONSE_CACHE_CONTROL` | `private, no-store` | private/no-store policy; public and s-maxage rejected | Authorized private-response caching only; not object authorization. |
+| `MAX_UPLOAD_BYTES`, `MAX_MEMORY_UPLOAD_BYTES` | `10485760` | positive bytes | Request and in-memory upload limits. |
+| `MAX_UPLOAD_FIELDS`, `MAX_UPLOAD_FILES` | `1000`, `100` | positive integers | Multipart field and file-count limits. |
+| `SESSION_COOKIE_AGE`, `CSRF_COOKIE_AGE` | `1209600`, `31449600` | positive seconds | Session and CSRF cookie lifetimes. |
+| `SESSION_EXPIRE_AT_BROWSER_CLOSE`, `SESSION_SAVE_EVERY_REQUEST` | `false`, `false` | boolean | Django session behavior. |
+| `SESSION_COOKIE_SAMESITE`, `CSRF_COOKIE_SAMESITE` | `Lax` | `Lax`, `Strict`, `None` | `None` requires an HTTPS cross-site design. |
+| `AUTH_USER_MODEL`, `AUTH_ROLE_FIELD`, `AUTH_DEFAULT_ROLE` | `users.CustomUser`, `role`, `user` | consumer model/field strings | Consumer-owned user model and role policy. |
+| `ALLOW_ROLE_ON_REGISTRATION` | `false` | boolean | Public role selection is disabled unless explicitly enabled. |
+| `ROLES_ON_REGISTRATION` | empty | comma-separated unprivileged roles | Requires matching model choices; never expose privileged roles. |
+| `AUTH_DENY_BEHAVIOR` | `redirect` | `redirect` or `forbidden` | Session denial behavior. |
+| `AUTH_VERIFY_HOURS`, `AUTH_RESET_SECONDS` | `24`, `3600` | positive seconds | Activation and reset token windows. |
+| `PASSWORD_MIN_LENGTH` | `12` | positive integer | Consumer password minimum. |
+| `JWT_ACCESS_MINUTES`, `JWT_REFRESH_DAYS`, `JWT_ALGORITHM` | `15`, `1`, `HS256` | positive values / supported algorithm | JWT lifetimes and signing algorithm. |
+| `JWT_SIGNING_KEY` | `SECRET_KEY` | secret | Optional separate JWT secret. |
+| `CORE_PRIVATE_MEDIA_ROOT` | sibling `<project>_private_media` | filesystem path | Private storage boundary. |
+| `CORE_PRIVATE_MEDIA_CHECKS` | `true` | boolean | Enables path-overlap diagnostics. |
+| `LOGIN_URL`, `LOGIN_REDIRECT_URL`, `LOGOUT_REDIRECT_URL` | `/auth/login/`, `/dashboard/`, `/auth/login/` | URL paths | Consumer may override after package import. |
+| `EMAIL_BACKEND` | console dev/test; SMTP prod | Django backend path | Production SMTP requires `EMAIL_HOST`. |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASSWORD` | empty, `587`, empty, empty | backend-specific | Keep credentials in a secret manager; `EMAIL_PASS` is a legacy alias. |
+| `EMAIL_USE_TLS`, `EMAIL_USE_SSL`, `EMAIL_TIMEOUT` | `true`, `false`, `10` | boolean / seconds | SMTP transport; TLS and SSL are mutually exclusive. |
+| `DEFAULT_FROM_EMAIL` | `EMAIL_USER` or `webmaster@localhost` | email address | Package mail sender. |
+
+Feature flags that determine installed apps, middleware, or DRF classes must
+be set before importing the package. Settings assigned directly by the
+consumer after import can override the built result.
+
 ## Authentication and API limits
 
 ```text

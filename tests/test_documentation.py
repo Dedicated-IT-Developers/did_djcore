@@ -1,0 +1,99 @@
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+import sys
+import tarfile
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from did_djcore.config.defaults import copy_defaults
+
+
+ROOT = Path(__file__).resolve().parents[1]
+DOCS = ROOT / "did_djcore" / "guided_docs"
+REQUIRED_DOCS = {
+    "START-HERE.md",
+    "README.md",
+    "README-API.md",
+    "README-SESSION.md",
+    "CONFIGURATION.md",
+    "HOSTING.md",
+    "AI agent docs/AGENT-QUICK-REFERENCE.md",
+    "AGENTS.md",
+    "AI agent docs/AI-AGENT-PROMPTS.txt",
+}
+
+
+def _local_markdown_targets(path: Path):
+    text = path.read_text(encoding="utf-8")
+    for target in re.findall(r"\[[^\]]+\]\(([^)]+)\)", text):
+        target = target.split(maxsplit=1)[0].strip("<>")
+        if target.startswith(("https://", "http://", "mailto:", "#")):
+            continue
+        yield (path.parent / target.split("#", 1)[0]).resolve()
+
+
+def test_internal_documentation_links_and_required_files_exist():
+    files = [ROOT / "README.md", *DOCS.rglob("*.md")]
+    missing = [str(target) for path in files for target in _local_markdown_targets(path) if not target.is_file()]
+    assert not missing
+    assert all((DOCS / relative).is_file() for relative in REQUIRED_DOCS)
+
+
+def test_legacy_agent_paths_are_not_current_references():
+    prompt = (DOCS / "AI agent docs" / "AI-AGENT-PROMPTS.txt").read_text(encoding="utf-8")
+    # The predecessor name may occur once in a migration-attribution note,
+    # but no stale predecessor path may be presented as a current link.
+    assert "docs/AI-AGENT.md" not in prompt
+    assert "docs/DJANGO-CORE-SETTINGS.md" not in prompt
+    assert "docs/WORKFLOW.md" not in prompt
+
+
+def test_configuration_reference_covers_effective_defaults():
+    reference = (DOCS / "CONFIGURATION.md").read_text(encoding="utf-8")
+    core = copy_defaults()["CORE"]
+    for key in (
+        "AUTH_LOGIN_RATE", "AUTH_REGISTER_RATE", "API_LOGIN_RATE",
+        "API_REGISTER_RATE", "REDIS_URL", "REDIS_KEY_PREFIX",
+        "SESSION_COOKIE_AGE", "CSRF_COOKIE_AGE", "MAX_UPLOAD_FIELDS",
+        "MAX_UPLOAD_FILES", "PERMISSIONS_POLICY", "PRIVATE_RESPONSE_CACHE_CONTROL",
+    ):
+        assert key in reference
+        if key in core:
+            assert str(core[key]) in reference
+
+
+def test_dotenv_is_found_from_outside_project_root(tmp_path):
+    (tmp_path / ".env").write_text("CORE_PUBLIC_ORIGIN=https://from-dotenv.example\n", encoding="utf-8")
+    env = os.environ.copy()
+    env.update({"DJANGO_BASE_DIR": str(tmp_path), "PYTHONPATH": str(ROOT)})
+    env.pop("CORE_PUBLIC_ORIGIN", None)
+    result = subprocess.run(
+        [sys.executable, "-c", "import did_djcore; print(did_djcore.CORE_CONFIG['CORE']['PUBLIC_ORIGIN'])"],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert result.stdout.strip() == "https://from-dotenv.example"
+
+
+def test_built_distribution_contains_required_documentation():
+    distribution_dir = os.getenv("DID_DJCORE_DIST_DIR")
+    if not distribution_dir:
+        pytest.skip("set DID_DJCORE_DIST_DIR after building wheel and sdist")
+    dist = Path(distribution_dir)
+    wheels = list(dist.glob("did_djcore-*.whl"))
+    sdists = list(dist.glob("did_djcore-*.tar.gz"))
+    assert wheels and sdists
+    wheel_names = set(zipfile.ZipFile(wheels[-1]).namelist())
+    sdist_names = set(tarfile.open(sdists[-1], "r:gz").getnames())
+    for relative in REQUIRED_DOCS:
+        package_path = f"did_djcore/guided_docs/{relative}"
+        assert package_path in wheel_names
+        assert any(name.endswith(package_path) for name in sdist_names)

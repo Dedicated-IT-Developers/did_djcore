@@ -287,3 +287,46 @@ Confirmed findings fixed in this checkpoint:
   Ruff and PR-range diff checks passed; a fresh isolated `redis:7-alpine`
   server 7.4.12 run passed **57 tests with 2 database-test skips**.
 - Release-candidate documentation/version checkpoint: `e240b8c633b8aa7ca17b2a56a62338eae110694f`.
+
+## Documentation and AI-agent readiness checkpoint (working tree changes after `8f24433`)
+
+- Audited the implementation, packaged documentation, examples, and current
+  links rather than treating labels as authoritative. The root README now has
+  one entry point at `did_djcore/guided_docs/START-HERE.md`, explains source
+  versus installed version-matched docs, and gives reproducible package-path
+  commands.
+- Added the packaged `AI agent docs/AGENT-QUICK-REFERENCE.md` and
+  `guided_docs/AGENTS.md` copyable template. The prompt-prefix file now routes
+  to the actual package layout and identifies the predecessor
+  `DJANGO-CORE-SETTINGS.md`/`docs/` names as historical only. The portable
+  skill question was evaluated: no separate skill artifact is included because
+  it would duplicate versioned authoritative docs; the quick reference and
+  template are the portable repository artifacts.
+- Rebuilt the configuration reference from the effective builder/defaults
+  code, including database URL precedence/TLS options, Redis settings,
+  security headers/cache controls, upload limits, session/CSRF behavior,
+  authentication, email, and dev/production prerequisites. Reconciled the
+  API/session examples with clean installation commands, protected endpoints,
+  `.env.example` files, and local-versus-production Redis requirements.
+- Added `tests/test_documentation.py`: local Markdown link and required-file
+  checks, stale predecessor-path checks, configuration/default alignment,
+  `DJANGO_BASE_DIR` `.env` discovery from outside the project root, and
+  optional built wheel/sdist content inspection via `DID_DJCORE_DIST_DIR`.
+- Documentation regression tests: **5 passed, 1 skipped**. The skip is the
+  distribution-content assertion when no artifact directory is supplied; it
+  is run as part of the release build below. Full suite and final artifact
+  results are still pending for this checkpoint. No secrets or generated
+  artifacts are intended for the commit.
+- Final documentation checkpoint results: full suite **57 passed, 7 skipped**;
+  `.venv/bin/ruff check .` and `git diff --check` passed. Both API-sample and
+  SESSION-sample passed `manage.py check`,
+  `makemigrations --check --dry-run`, and WSGI/ASGI imports with an isolated
+  in-memory SQLite URL.
+- Rebuilt `did_djcore-1.0.0rc1-py3-none-any.whl` and
+  `did_djcore-1.0.0rc1.tar.gz`. With `DID_DJCORE_DIST_DIR=dist`, the
+  documentation test passed **5 passed**; clean-target wheel installation
+  reported version `1.0.0rc1` and found all six required packaged docs and
+  examples. Direct wheel/sdist inspection found **121 wheel** and **179 sdist**
+  entries, with no `.pyc`, `__pycache__`, or SQLite artifacts. A secret-pattern
+  review found no credentials or private keys; only documented placeholders and
+  local-only test passwords remain.

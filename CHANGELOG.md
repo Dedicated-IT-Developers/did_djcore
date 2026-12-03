@@ -4,6 +4,16 @@
 
 - Release-candidate version selected for the completed local upgrade and
   security verification work.
+- Root README now routes developers and agents to version-matched installed
+  documentation; added a concise agent quick reference and copyable
+  `AGENTS.md` template. Reconciled predecessor AI-prompt paths and clarified
+  that configuration examples are contextual.
+- Expanded the authoritative configuration matrix with supported environment
+  variables, defaults, accepted values, prerequisites, and development versus
+  production behavior. Improved API/session example installation, protected
+  workflows, and Redis guidance.
+- Added automated documentation-link, configuration-alignment, out-of-root
+  `.env` discovery, and wheel/sdist documentation-content checks.
 - Verified disposable consumer migrations with PostgreSQL 16.16 using
   psycopg 3.3.9 and MariaDB 11.8.10 using PyMySQL 1.2.4 plus a temporary
   consumer-local MySQLdb shim. `mysqlclient` remains unverified because its
