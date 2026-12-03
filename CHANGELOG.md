@@ -16,6 +16,7 @@
 
 - Add private media storage and deployment diagnostics.
 - Fix example user migrations and active superusers.
+- Add a provider-neutral hosting and existing-database upgrade checklist, linked from the human and AI-agent entry points.
 
 ## 1.0.0
 

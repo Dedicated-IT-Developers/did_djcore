@@ -19,6 +19,7 @@ Status: IN PROGRESS. Do not publish or deploy this checkpoint as a release.
 - Added WSGI/ASGI proxy tests in `tests/test_http.py` for trusted chains, untrusted peers, malformed forwarding values, and an untrusted hop inside a chain. Added private-storage overlap/traversal and owner-authorized download tests in `tests/test_private_media.py`.
 - Added shared-identifier rate-limit tests across distinct client-IP keys. Full local verification now passes: `.venv/bin/python -m pytest -q` (22 passed, no warnings) and `.venv/bin/ruff check .` (passed).
 - Redis client libraries are installed, but no Redis server is available in this environment (`127.0.0.1:6379` refused); real Redis concurrency/outage behavior remains unverified.
+- Added `guided_docs/HOSTING.md` and linked it from `START-HERE.md` and the AI-agent index for production settings, database compatibility, proxy, private media, and provider-specific review.
 - Not yet verified: real Redis concurrency/outage behavior, hosting providers, legacy database migration against an existing database, and real provider deployments.
 
 Completed in this iteration:
