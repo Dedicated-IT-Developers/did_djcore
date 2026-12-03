@@ -1,5 +1,7 @@
 # DID-DJCore upgrade checklist
 
+Release-candidate target: `1.0.0rc1`.
+
 This checklist reconciles the approved upgrade work with the current source
 and `DEVELOPMENT_HANDOFF.md`. “Implemented and tested” means there is local
 automated evidence. “Implemented; deployment-dependent verification pending”
@@ -14,7 +16,7 @@ they make the remaining boundary clearer.
 | --- | --- | --- |
 | Preserve package rename and original Django app/migration label | Implemented and tested | `did_djcore/migrations/`; `tests/test_consumer_upgrade.py` migrates a disposable old-package consumer and checks migration records. |
 | Upgrade legacy consumer data, passwords, and auth behavior | Implemented and tested locally; production database migration remains unverified | Disposable old `origin/main` API sample upgrade verifies password hash, authentication, package table, and API login. Fresh PostgreSQL 16.16 and MariaDB 11.8.10 containers passed the opt-in consumer-upgrade test with unique database creation/cleanup, localhost-only URLs, explicit acknowledgement, and labeled-container verification. |
-| `DATABASE_URL` precedence and connection options | Implemented and tested locally; provider deployment compatibility pending | `settings/builder.py` parses SQLite/PostgreSQL/MySQL URLs; explicit `DB_*` values override URL components; PostgreSQL `sslmode`, MySQL CA/cert/key/charset, and connect timeout are mapped. Disposable PostgreSQL 16.16 and MariaDB 11.8.10 migration runs exercised the database paths. |
+| `DATABASE_URL` precedence and connection options | Implemented and tested locally; production mysqlclient/provider compatibility pending | `settings/builder.py` parses SQLite/PostgreSQL/MySQL URLs; explicit `DB_*` values override URL components; PostgreSQL `sslmode`, MySQL CA/cert/key/charset, and connect timeout are mapped. Disposable PostgreSQL 16.16 with psycopg 3.3.9 and MariaDB 11.8.10 with PyMySQL shim exercised the paths. `mysqlclient` could not build because native development libraries were unavailable. |
 | Replace deprecated email settings with `MAILERS` | Implemented and tested | `did_djcore/settings/builder.py`, mailer regression test, and `tests/test_hosting_config.py`; no deprecation warnings in the local suite. |
 | Secure settings, HTTPS, cookies, HSTS, hosts, SMTP, and fail-closed Redis | Implemented and locally tested | `did_djcore/checks.py`, production settings subprocess check, and example `manage.py check --deploy` history. Provider secrets, TLS termination, and real service behavior remain unverified. |
 | Session registration, activation, login, logout, reset, roles | Implemented and tested | `tests/test_auth_flows.py`; valid and inactive-account flows are covered. |
@@ -38,7 +40,7 @@ they make the remaining boundary clearer.
 | API and session example completeness | Implemented and locally checked; production integrations pending | API/session examples have migrations, WSGI/ASGI entry points, auth URLs, and local checks/imports; object storage, provider proxy, PWA, WebSocket, and external DB integrations remain consumer/provider work. |
 | API-key hashing, scopes, expiry, inactive owner, revocation, rotation | Implemented and tested | `tests/test_api_keys.py` covers consumer endpoint scope gates, expiry, revocation, inactive owners, one-time secret storage, and rotation replacement behavior. Issuance remains trusted application code by design; no management UI is provided. |
 | Human and AI-agent documentation consolidation | Implemented and locally checked; portable skill resource intentionally not included | `CONFIGURATION.md` is authoritative and linked from human/AI entry points; workflow snippets are labeled contextual and point back to the authority. `HOSTING.md`, security guidance, classroom profile, and package examples are aligned. A separate portable agent-skill package is not part of this distribution. |
-| Wheel/sdist and installed package contents | Implemented and tested | Builds and isolated installs pass; configuration and classroom example files are present. Repeat for release candidates. |
+| Wheel/sdist and installed package contents | Implemented and tested for `1.0.0rc1` | RC wheel/sdist rebuild and clean-target wheel install pass; configuration, hosting, AI security, classroom, API/session example, and disposable-test files are present. |
 
 Current verification after disposable-test safeguard changes (`b33c613`):
 

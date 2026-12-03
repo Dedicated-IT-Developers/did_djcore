@@ -261,3 +261,28 @@ Confirmed findings fixed in this checkpoint:
   of the authoritative docs, examples, AI security guide, API-key module,
   and disposable test module. No existing localhost or production database
   was contacted or modified.
+
+## Release-candidate preparation
+
+- Selected version: **`1.0.0rc1`**, encoded in `pyproject.toml`; the packaged
+  START-HERE and AI-agent index identify the same RC version.
+- Production database-driver guidance is now explicit: PostgreSQL uses
+  `psycopg`/`psycopg[binary]`; Django's MySQL/MariaDB backend uses
+  `mysqlclient`/`MySQLdb`. PyMySQL is only the disposable-test compatibility
+  shim. The package intentionally does not install database drivers.
+- `mysqlclient 2.3.2` installation was attempted with the fresh MariaDB
+  container available. It failed before installation because `pkg-config`
+  could not find `mysqlclient`, `mariadb`, `libmariadb`, or
+  `perconaserverclient`; no native client development libraries were present.
+  Therefore the RC claim is MariaDB tested with PyMySQL shim, while the
+  production `mysqlclient` path remains unverified.
+- Final RC artifact checks passed: `python -m build` produced
+  `did_djcore-1.0.0rc1-py3-none-any.whl` and
+  `did_djcore-1.0.0rc1.tar.gz`; the wheel installed into a clean target and
+  reported version `1.0.0rc1`, and the sdist contained the configuration docs
+  and disposable test module. Provider deployments, provider Redis
+  TLS/topology, production database migration, and deployment-specific
+  proxy/storage/ACL behavior remain unverified.
+- Final RC tests: API/session example checks and WSGI/ASGI imports passed;
+  Ruff and PR-range diff checks passed; a fresh isolated `redis:7-alpine`
+  server 7.4.12 run passed **57 tests with 2 database-test skips**.

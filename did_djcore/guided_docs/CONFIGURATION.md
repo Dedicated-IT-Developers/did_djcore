@@ -74,8 +74,14 @@ base connection when present; explicit `DB_ENGINE`, `DB_NAME`, `DB_USER`,
 components. `DB_CONN_MAX_AGE` controls connection reuse. PostgreSQL accepts
 `DB_SSLMODE` and MySQL accepts `DB_SSL_CA`, `DB_SSL_CERT`, `DB_SSL_KEY`, and
 `DB_CHARSET`; both support `DB_CONNECT_TIMEOUT`. The package does not install
-database drivers or claim provider TLS compatibility without a disposable
-service test.
+database drivers. For production PostgreSQL install `psycopg`/`psycopg[binary]`;
+for Django's MySQL/MariaDB backend install `mysqlclient`, which supplies the
+`MySQLdb` module. PyMySQL is used only by the disposable test through a
+temporary consumer-local compatibility shim and is not the production-driver
+claim. This release candidate verified PostgreSQL with psycopg and MariaDB
+with PyMySQL; `mysqlclient` could not build in the test environment because
+native MariaDB/MySQL development libraries and pkg-config entries were absent.
+Provider TLS compatibility still requires testing in the target environment.
 
 ## Redis connections
 

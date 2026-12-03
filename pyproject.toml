@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "did-djcore"
-version = "1.0.0"
+version = "1.0.0rc1"
 description = "ConfiRed’s secure, environment-driven Django foundation for reusable project settings and authentication."
 readme = "README.md"
 requires-python = ">=3.12"

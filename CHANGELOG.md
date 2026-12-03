@@ -1,5 +1,18 @@
 # DID-DJCore Changelog
 
+## 1.0.0rc1 (release candidate)
+
+- Release-candidate version selected for the completed local upgrade and
+  security verification work.
+- Verified disposable consumer migrations with PostgreSQL 16.16 using
+  psycopg 3.3.9 and MariaDB 11.8.10 using PyMySQL 1.2.4 plus a temporary
+  consumer-local MySQLdb shim. `mysqlclient` remains unverified because its
+  native development prerequisites were unavailable.
+- Final local Redis-backed suite: 57 passed, 2 opt-in database tests skipped;
+  wheel/sdist rebuild and isolated wheel installation passed. Provider
+  deployments, provider Redis TLS/topology, object-storage/ACL behavior, and
+  production database migration remain unverified.
+
 ## Unreleased
 
 - Add isolated pytest settings and initial rate-limit tests; add WSGI/ASGI entry points to both bundled examples and resolve Ruff findings.

@@ -12,6 +12,10 @@ database, Redis service, storage policy, and deployment secrets.
 2. Configure a persistent non-SQLite database and run `manage.py migrate`.
    Preserve the package app label `django_project_core_settings`; inspect the
    existing migration table before upgrading an established database.
+   Install the database driver in the consumer: `psycopg`/`psycopg[binary]`
+   for PostgreSQL or `mysqlclient` for Django's MySQL/MariaDB backend. The
+   package does not install database drivers; PyMySQL is only a disposable-test
+   shim, not the production driver recommendation.
 3. Enable `CORE_ENABLE_RATE_LIMITING=true`, `CORE_ENABLE_REDIS=true`, and
    `CORE_REDIS_REQUIRED=true` with a private authenticated `REDIS_URL`.
    Verify Redis connectivity and concurrent limiter behavior from the actual
