@@ -23,6 +23,10 @@ Status: IN PROGRESS. Do not publish or deploy this checkpoint as a release.
 - Added `guided_docs/HOSTING.md` and linked it from `START-HERE.md` and the AI-agent index for production settings, database compatibility, proxy, private media, and provider-specific review.
 - Added opt-in real-Redis tests in `tests/test_redis_integration.py`. A temporary isolated Redis 7 Alpine container on `127.0.0.1:6380` passed 3/3 integration tests; the container was removed afterward. With the temporary Redis URL, the complete suite passed 25 tests.
 - The default `127.0.0.1:6379` had no server, but an isolated temporary Redis container was available for verification. Production Redis topology, TLS/authentication, hosting providers, legacy migration against an existing production database, and real provider deployments remain unverified.
+- Security review: reduced package network login/register defaults to the documented `10/m` and `5/m` values (API `10/min` and `5/min`) and made inactive-account login responses indistinguishable from invalid credentials. Existing environment overrides still take precedence.
+- Added `tests/test_legacy_migration.py`, which migrates a disposable SQLite database through the legacy package `0001` schema and current migrations, preserving existing package rows and adding the API-key table. It never connects to a production database.
+- Added `tests/test_hosting_config.py`, which builds a disposable production settings configuration with explicit HTTPS, non-SQLite, fail-closed Redis, SMTP, and host values. Provider services are not contacted.
+- New local verification: `.venv/bin/python -m pytest -q` passes 27 tests with 3 opt-in Redis skips; a fresh temporary Redis 7 container raises this to 30 passed. Ruff passes.
 
 Completed in this iteration:
 - Added login and registration identifier budgets separate from network budgets to package session and API views.
@@ -35,8 +39,8 @@ Focused checks (Django 6.1.4, local memory cache, API sample): system check pass
 
 Remaining before release:
 - Maintain durable automated tests for session/API flows, cross-IP limits, Redis requests/outages, spoofing, and proxy/header cases.
-- Review security of high shared-network defaults and endpoint-wide DRF rate limits; examples retain explicit older rate values. Assess denial-of-service tradeoffs and registration enumeration.
+- Review deployment-specific shared-network quotas and endpoint-wide DRF rate limits; application owners should tune them for office/mobile carrier networks. Registration, password-reset, and activation-resend responses remain neutral to reduce enumeration.
 - Complete authentication flows, private storage security, database/Redis options, headers, media and cloud features in approved plan.
-- Continue reconciling the remaining duplicated docs and run provider-specific integration and migration tests.
+- Continue reconciling the remaining duplicated reference examples and run provider-specific integration and migration tests.
 - Repeat wheel/sdist and installed-consumer checks for release candidates. Previous distributions do not include these changes.
-- Verify real provider deployments separately. No real Redis, cPanel, Render, Windows/IIS, or existing database migration was tested here.
+- Verify real provider deployments separately. No cPanel, Render, Windows/IIS, or existing production-database migration was tested here; Redis was tested only in a disposable local container, not a provider instance.

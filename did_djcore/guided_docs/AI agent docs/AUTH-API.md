@@ -89,6 +89,11 @@ The documented browser flow is:
 6. Frontend selects a route based on the user's role.
 7. User enters the role-specific portal.
 
+Invalid credentials and inactive accounts return the same generic login error;
+do not add a frontend distinction that would disclose whether an email is
+registered. Registration and password-reset success responses are also
+intentionally neutral.
+
 Role routes documented in the API sample include:
 
 ```text

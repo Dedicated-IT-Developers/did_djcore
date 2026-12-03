@@ -67,6 +67,10 @@ The documented behavior sends a verification email after registration.
 
 Do not bypass account activation requirements in application code.
 
+The login page intentionally uses the same invalid-credentials message for
+wrong passwords and inactive accounts. Keep registration, reset, and
+activation-resend responses neutral to avoid account enumeration.
+
 ## Role redirects
 
 Session projects can configure:

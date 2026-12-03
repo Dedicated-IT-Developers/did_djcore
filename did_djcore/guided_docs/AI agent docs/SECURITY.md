@@ -116,6 +116,14 @@ Sensitive custom operations can use DRF throttling or the documented application
 
 Do not remove throttling merely because authentication exists.
 
+The package's safer default network budgets are `10/m` for login and `5/m`
+for registration; API defaults are `10/min` and `5/min`. Identifier budgets
+apply across client IPs, while network budgets protect a single shared source
+network. Tune both layers for office or carrier NATs, but keep a separate
+identifier budget to limit password guessing. Login responses are intentionally
+generic for invalid and inactive accounts; registration, reset, and activation
+resend responses must remain neutral so they cannot be used for enumeration.
+
 ## Redis
 
 The package supports Redis-backed functionality.

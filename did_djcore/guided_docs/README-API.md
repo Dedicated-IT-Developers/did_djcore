@@ -201,6 +201,10 @@ urlpatterns = [
 
 The login page collects credentials and sends them to the API. The access and refresh tokens are then used by the authenticated browser flow.
 
+The API returns the same `invalid_credentials` response for wrong passwords
+and inactive accounts. Keep client-side error handling generic; distinguishing
+inactive users would disclose account existence.
+
 ### templates\users\login.html
 
 ```html

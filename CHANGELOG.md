@@ -18,6 +18,8 @@
 - Fix example user migrations and active superusers.
 - Add a provider-neutral hosting and existing-database upgrade checklist, linked from the human and AI-agent entry points.
 - Add opt-in real-Redis integration tests for atomic concurrent limiter buckets and fail-open/fail-closed outage behavior.
+- Align package network rate-limit defaults with documented safer values and make inactive-account login responses generic to reduce account enumeration.
+- Add disposable legacy-schema migration coverage and a locally verifiable production-settings hosting check.
 
 ## 1.0.0
 

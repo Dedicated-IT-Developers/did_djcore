@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core.cache import cache
 from django.test import Client
+from django.test import override_settings
 from django.urls import reverse
 from django.utils.http import urlsafe_base64_encode
 from django.utils.encoding import force_bytes
@@ -24,13 +25,16 @@ def clear_cache():
 
 
 def make_user(email="person@example.com", password="A-long-test-password-123!", **extra):
+    fields = {
+        "first_name": "Test",
+        "last_name": "Person",
+        "is_active": True,
+        **extra,
+    }
     return User.objects.create_user(
         email=email,
         password=password,
-        first_name="Test",
-        last_name="Person",
-        is_active=True,
-        **extra,
+        **fields,
     )
 
 
@@ -89,6 +93,18 @@ def test_session_password_reset_changes_password():
     assert response.status_code == 302
     user.refresh_from_db()
     assert user.check_password("A-new-test-password-456!")
+
+
+def test_session_login_does_not_disclose_inactive_account():
+    user = make_user(email="inactive@example.com", is_active=False)
+    response = Client().post(
+        reverse("core_auth:login"),
+        {"email": user.email, "password": "A-long-test-password-123!"},
+    )
+    content = response.content.decode()
+    assert response.status_code == 200
+    assert "Invalid email or password." in content
+    assert "verify your email" not in content.lower()
 
 
 def test_api_registration_login_profile_refresh_and_logout():
@@ -157,6 +173,52 @@ def test_api_password_change_revokes_existing_refresh_token():
     client.credentials()
     response = client.post("/api/auth/refresh/", {"refresh": refresh}, format="json")
     assert response.status_code == 401
+
+
+def test_api_login_does_not_disclose_inactive_account():
+    user = make_user(email="inactive-api@example.com", is_active=False)
+    response = APIClient().post(
+        "/api/auth/login/",
+        {"email": user.email, "password": "A-long-test-password-123!"},
+        format="json",
+    )
+    assert response.status_code == 401
+    assert response.data == {"error": "invalid_credentials"}
+
+
+def test_api_identifier_budget_is_shared_across_client_ips():
+    user = make_user(email="shared@example.com")
+    client = APIClient()
+    with override_settings(
+        CORE_CONFIG={
+            "CORE": {
+                "AUTH_LOGIN_RATE": "50/m",
+                "AUTH_LOGIN_IDENTIFIER_RATE": "2/m",
+            }
+        }
+    ):
+        first = client.post(
+            "/api/auth/login/",
+            {"email": user.email, "password": "wrong-password"},
+            format="json",
+            REMOTE_ADDR="198.51.100.10",
+        )
+        second = client.post(
+            "/api/auth/login/",
+            {"email": user.email, "password": "wrong-password"},
+            format="json",
+            REMOTE_ADDR="198.51.100.11",
+        )
+        third = client.post(
+            "/api/auth/login/",
+            {"email": user.email, "password": "wrong-password"},
+            format="json",
+            REMOTE_ADDR="198.51.100.12",
+        )
+    assert first.status_code == 401
+    assert second.status_code == 401
+    assert third.status_code == 429
+    assert third["Retry-After"]
 
 
 def test_api_role_permission_allows_admin_and_denies_regular_user():

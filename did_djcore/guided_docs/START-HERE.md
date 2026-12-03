@@ -36,4 +36,4 @@ On Linux use a directory outside document roots, restrict its owner and ACLs (ty
 
 ## Development changes: shared networks
 
-`AUTH_LOGIN_RATE` and `AUTH_REGISTER_RATE` are network budgets. `AUTH_LOGIN_IDENTIFIER_RATE` and `AUTH_REGISTER_IDENTIFIER_RATE` apply separately to a normalized email across IPs. Cache keys use a keyed digest. API endpoints also apply `API_LOGIN_RATE` and `API_REGISTER_RATE`, so set both layers appropriately for the expected shared network. Existing .env values override new defaults. Redis concurrency and the full request flow require additional verification before release.
+`AUTH_LOGIN_RATE` and `AUTH_REGISTER_RATE` are network budgets. `AUTH_LOGIN_IDENTIFIER_RATE` and `AUTH_REGISTER_IDENTIFIER_RATE` apply separately to a normalized email across IPs. Cache keys use a keyed digest. API endpoints also apply `API_LOGIN_RATE` and `API_REGISTER_RATE`, so set both layers appropriately for the expected shared network. Existing `.env` values override the safer defaults. Local Redis concurrency and full request flows are covered by the repository tests; verify provider-specific Redis behavior in staging.
