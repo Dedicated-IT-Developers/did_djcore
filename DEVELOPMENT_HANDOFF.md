@@ -229,3 +229,35 @@ Confirmed findings fixed in this checkpoint:
 - The PostgreSQL/MySQL/MariaDB migration capability remains implemented and
   opt-in but unverified here. The exact local Docker/driver commands remain in
   `guided_docs/HOSTING.md`.
+
+## Fresh disposable database execution (`696be8b4ccb93784715c4d64800f75a0f0f51ef8`)
+
+- Starting from `8b6ceaa`, pulled only the documented `postgres:16` and
+  `mariadb:11` images. Installed `psycopg 3.3.9` with
+  `psycopg-binary 3.3.9`, `PyMySQL 1.2.4`; `mysqlclient 2.3.2` was also
+  attempted but could not build because `pkg-config` found none of
+  `mysqlclient`, `mariadb`, `libmariadb`, or `perconaserverclient`.
+- PostgreSQL run: fresh container ID beginning `56463499`, image
+  `postgres:16`, label `did-djcore.disposable=true`, port `55432`, server
+  **16.16**. Readiness passed with `pg_isready`; migration test result:
+  **1 passed, 1 deselected**. The container was removed afterward.
+- MariaDB run: fresh container ID beginning `2f9a5856`, image `mariadb:11`,
+  label `did-djcore.disposable=true`, port `43306`, server **11.8.10**.
+  Readiness used a TCP `SELECT 1` probe after `mariadb-admin ping` proved too
+  early during one initial attempt; migration test result: **1 passed, 1
+  deselected**. The container was removed afterward. A temporary
+  `sitecustomize.py` installed PyMySQL as `MySQLdb` only inside the disposable
+  consumer project; it was removed with the temp directory.
+- The initial MariaDB attempt failed before database creation with PyMySQL
+  `(2013, 'Lost connection to MySQL server during query')` because the
+  documented ping probe did not guarantee TCP SQL readiness. It was not
+  counted as a pass; the documented probe was strengthened and the fresh
+  rerun passed.
+- Final current-commit Redis run: fresh `redis:7-alpine`, server **7.4.12**,
+  **57 passed, 2 skipped**; only the two database tests were skipped in that
+  ordinary invocation because no integration URLs were set. The Redis
+  container was removed afterward.
+- Final wheel/sdist rebuild and isolated install passed, including inspection
+  of the authoritative docs, examples, AI security guide, API-key module,
+  and disposable test module. No existing localhost or production database
+  was contacted or modified.
