@@ -19,9 +19,9 @@ Status: IN PROGRESS. Do not publish or deploy this checkpoint as a release.
 - Added end-to-end tests in `tests/test_auth_flows.py`: session registration, activation, login, logout, password reset; API registration, login, profile, refresh rotation, logout, password-change refresh revocation, and role permission behavior.
 - Added WSGI/ASGI proxy tests in `tests/test_http.py` for trusted chains, untrusted peers, malformed forwarding values, and an untrusted hop inside a chain. Added private-storage overlap/traversal and owner-authorized download tests in `tests/test_private_media.py`.
 - Added shared-identifier rate-limit tests across distinct client-IP keys. Full local verification now passes: `.venv/bin/python -m pytest -q` (22 passed, no warnings) and `.venv/bin/ruff check .` (passed).
-- Redis client libraries are installed, but no Redis server is available in this environment (`127.0.0.1:6379` refused); real Redis concurrency/outage behavior remains unverified.
 - Added `guided_docs/HOSTING.md` and linked it from `START-HERE.md` and the AI-agent index for production settings, database compatibility, proxy, private media, and provider-specific review.
-- Not yet verified: real Redis concurrency/outage behavior, hosting providers, legacy database migration against an existing database, and real provider deployments.
+- Added opt-in real-Redis tests in `tests/test_redis_integration.py`. A temporary isolated Redis 7 Alpine container on `127.0.0.1:6380` passed 3/3 integration tests; the container was removed afterward. With the temporary Redis URL, the complete suite passed 25 tests.
+- The default `127.0.0.1:6379` had no server, but an isolated temporary Redis container was available for verification. Production Redis topology, TLS/authentication, hosting providers, legacy migration against an existing production database, and real provider deployments remain unverified.
 
 Completed in this iteration:
 - Added login and registration identifier budgets separate from network budgets to package session and API views.
@@ -33,9 +33,9 @@ Completed in this iteration:
 Focused checks (Django 6.1.4, local memory cache, API sample): system check passed; 100 distinct invalid-credential login attempts from one IP returned 401; same identifier returned 20 x 401 then 429; raw target email absent in local memory cache keys. Trusted peer changed ASGI scheme to https and untrusted peer left it http.
 
 Remaining before release:
-- Add durable automated tests for both session and API, across IPs, concurrent Redis requests, outages, spoofing and all proxy/header cases.
+- Maintain durable automated tests for session/API flows, cross-IP limits, Redis requests/outages, spoofing, and proxy/header cases.
 - Review security of high shared-network defaults and endpoint-wide DRF rate limits; examples retain explicit older rate values. Assess denial-of-service tradeoffs and registration enumeration.
 - Complete authentication flows, private storage security, database/Redis options, headers, media and cloud features in approved plan.
-- Consolidate and reconcile all docs and agent guidance, create hosting guides, run integration and migration tests.
+- Continue reconciling the remaining duplicated docs and run provider-specific integration and migration tests.
 - Repeat wheel/sdist and installed-consumer checks for release candidates. Previous distributions do not include these changes.
 - Verify real provider deployments separately. No real Redis, cPanel, Render, Windows/IIS, or existing database migration was tested here.
