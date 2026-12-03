@@ -20,6 +20,8 @@
 - Add opt-in real-Redis integration tests for atomic concurrent limiter buckets and fail-open/fail-closed outage behavior.
 - Align package network rate-limit defaults with documented safer values and make inactive-account login responses generic to reduce account enumeration.
 - Add disposable legacy-schema migration coverage and a locally verifiable production-settings hosting check.
+- Add 100-attempt session/API shared-network tests that isolate package and DRF throttle layers, and add a disposable consumer upgrade test from `origin/main` through current migrations with password/authentication checks.
+- Document a secure shared-network starting profile and explicitly list remaining consumer/provider verification work.
 
 ## 1.0.0
 

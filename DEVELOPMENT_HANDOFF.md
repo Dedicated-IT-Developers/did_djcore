@@ -10,6 +10,7 @@ Status: IN PROGRESS. Do not publish or deploy this checkpoint as a release.
 - Local checkpoint: `c785c8bea0357a28cf93cf6c4e6c7e7e8b35110e` (`Add hosting and upgrade guidance`).
 - Local checkpoint: `ece83686f81a91d394797f2b6478b4583a2f3166` (`Verify Redis limiter integration`).
 - Local checkpoint: `d6ea1d5c2a33bd788a9215bcaa484b25cb099b00` (`Harden auth defaults and test legacy hosting paths`).
+- Local checkpoint: `cc676f29255e736c74cb038a5d2579ecbbe1ba9f` (`Test shared-network limits and consumer upgrades`).
 - Added test-only Django settings in `tests/settings.py`, using the bundled API sample custom user model, local-memory cache, and an isolated SQLite test database. No development `.env` or production service is required.
 - Added initial rate-limit tests for normalized identifiers, private cache keys, fixed-window quota, fail-open/fail-closed cache errors, and concurrent first-bucket requests.
 - Added WSGI and ASGI entry points to API and session examples; resolved previous Ruff findings.
@@ -28,6 +29,8 @@ Status: IN PROGRESS. Do not publish or deploy this checkpoint as a release.
 - Added `tests/test_legacy_migration.py`, which migrates a disposable SQLite database through the legacy package `0001` schema and current migrations, preserving existing package rows and adding the API-key table. It never connects to a production database.
 - Added `tests/test_hosting_config.py`, which builds a disposable production settings configuration with explicit HTTPS, non-SQLite, fail-closed Redis, SMTP, and host values. Provider services are not contacted.
 - New local verification: `.venv/bin/python -m pytest -q` passes 27 tests with 3 opt-in Redis skips; a fresh temporary Redis 7 container raises this to 30 passed. Ruff passes.
+- Added 100-attempt shared-network request tests for session login/register and API login/register. The tests independently raise the other layer to confirm the package budgets (`10/m` login, `5/m` registration) and DRF budgets (`10/min` login, `5/min` registration); all 100 attempts use one source IP and distinct users/emails.
+- Added a consumer-project upgrade test that archives `origin/main`, copies its API sample into a disposable project, migrates with the old package, creates a real password hash and user, then upgrades the same SQLite database with the current package. It verifies the password, authentication, migration records, API-key table, and current API login. No production database or external database service is used.
 
 Completed in this iteration:
 - Added login and registration identifier budgets separate from network budgets to package session and API views.
@@ -38,10 +41,9 @@ Completed in this iteration:
 
 Focused checks (Django 6.1.4, local memory cache, API sample): system check passed; 100 distinct invalid-credential login attempts from one IP returned 401; same identifier returned 20 x 401 then 429; raw target email absent in local memory cache keys. Trusted peer changed ASGI scheme to https and untrusted peer left it http.
 
-Remaining before release:
-- Maintain durable automated tests for session/API flows, cross-IP limits, Redis requests/outages, spoofing, and proxy/header cases.
-- Review deployment-specific shared-network quotas and endpoint-wide DRF rate limits; application owners should tune them for office/mobile carrier networks. Registration, password-reset, and activation-resend responses remain neutral to reduce enumeration.
-- Complete authentication flows, private storage security, database/Redis options, headers, media and cloud features in approved plan.
-- Continue reconciling the remaining duplicated reference examples and run provider-specific integration and migration tests.
-- Repeat wheel/sdist and installed-consumer checks for release candidates. Previous distributions do not include these changes.
-- Verify real provider deployments separately. No cPanel, Render, Windows/IIS, or existing production-database migration was tested here; Redis was tested only in a disposable local container, not a provider instance.
+Plan reconciliation and remaining implementation work:
+- Authentication flows, inactive-account privacy, private-media path/object checks, trusted-proxy parsing, Redis limiter behavior, packaging, and local hosting configuration are implemented and covered by local tests. API-key scope/expiry/revocation behavior and the broader application-specific object-authorization matrix still need more consumer-project coverage.
+- The package and DRF shared-network layers now have 100-attempt tests for both session and API login/register. Deployment owners still need to tune the documented profile for their actual NAT/carrier traffic and confirm endpoint-wide DRF rates in staging.
+- The old-package consumer upgrade is verified on disposable SQLite. MySQL/PostgreSQL compatibility and migration from an existing production database remain unverified because no disposable service was available.
+- The primary human and AI-agent entry points now link to the hosting/shared-network guidance, but the duplicated long reference manuals still contain repeated configuration examples that should be reconciled before a release candidate. Repeat wheel/sdist and installed-consumer checks for release candidates; prior distributions do not include this checkpoint.
+- Provider deployments (cPanel, Render, Windows/IIS or equivalent), provider Redis TLS/authentication/topology, and deployment-specific proxy, storage, backup, CDN, filesystem/ACL, and CORS behavior remain unverified. No deployment, merge, or publication was performed.
