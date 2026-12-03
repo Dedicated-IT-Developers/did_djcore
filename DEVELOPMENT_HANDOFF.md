@@ -171,3 +171,6 @@ Confirmed findings fixed in this checkpoint:
   Object storage/presigned URL policy, PWA/WebSockets, process managers,
   web-server header sanitization, bucket/CDN/ACL behavior, and provider
   deployments remain application/provider responsibilities or unverified.
+- Removed a pre-existing extra blank line at EOF in `tests/test_api_keys.py`
+  so `git diff --check origin/main..HEAD` is clean. Final release-review
+  checkpoint: `e8f9183e7c262f7d9aff048ad45e733ea0746d66`.
