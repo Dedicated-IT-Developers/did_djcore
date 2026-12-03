@@ -124,15 +124,28 @@ def _email() -> dict:
     if not 1 <= timeout <= 120:
         raise ValueError("EMAIL_TIMEOUT must be between 1 and 120 seconds.")
 
+    # Django 6.1 introduced MAILERS and deprecated the EMAIL_* settings.
+    # Keep the environment variable names stable, but emit only the new
+    # settings surface so consumers don't inherit deprecation warnings.
+    options = {}
+    if backend == smtp_backend:
+        options = {
+            "host": host,
+            "port": env_int("EMAIL_PORT", 587),
+            "use_tls": use_tls,
+            "use_ssl": use_ssl,
+            "timeout": timeout,
+            "username": user,
+            "password": password,
+        }
+
     return {
-        "EMAIL_BACKEND": backend,
-        "EMAIL_HOST": host,
-        "EMAIL_PORT": env_int("EMAIL_PORT", 587),
-        "EMAIL_USE_TLS": use_tls,
-        "EMAIL_USE_SSL": use_ssl,
-        "EMAIL_TIMEOUT": timeout,
-        "EMAIL_HOST_USER": user,
-        "EMAIL_HOST_PASSWORD": password,
+        "MAILERS": {
+            "default": {
+                "BACKEND": backend,
+                "OPTIONS": options,
+            }
+        },
         "DEFAULT_FROM_EMAIL": default_from,
     }
 

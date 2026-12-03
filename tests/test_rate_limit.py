@@ -63,3 +63,23 @@ def test_concurrent_first_bucket_requests_are_counted(monkeypatch):
     with ThreadPoolExecutor(max_workers=16) as pool:
         results = list(pool.map(lambda _: rate_limit._consume("race", "5/m")[0], range(32)))
     assert sum(results) == 5
+
+
+def test_api_rate_limited_response_has_retry_after():
+    from did_djcore.auth.api import _rate_limited_response
+
+    response = _rate_limited_response(17)
+    assert response.status_code == 429
+    assert response["Retry-After"] == "17"
+    assert response.data == {"error": "rate_limited"}
+
+
+def test_django_mailers_configuration_sends_without_deprecation_warning():
+    from django.conf import settings
+    from django.core.mail import EmailMessage
+
+    assert "MAILERS" in settings._explicit_settings
+    assert not any(name.startswith("EMAIL_") for name in settings._explicit_settings)
+    assert EmailMessage(
+        "subject", "body", "from@example.com", ["to@example.com"]
+    ).send() == 1
