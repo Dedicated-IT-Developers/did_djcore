@@ -4,8 +4,11 @@ This checklist reconciles the approved upgrade work with the current source
 and `DEVELOPMENT_HANDOFF.md`. “Implemented and tested” means there is local
 automated evidence. “Implemented; deployment-dependent verification pending”
 means the package behavior is covered locally but the deployment/service
-boundary was not available. “Still missing” identifies follow-up work rather
-than an unverified external environment.
+boundary was not available. “Intentionally project-owned” identifies a
+consumer/deployment responsibility rather than a package defect. “Still
+missing” identifies follow-up work rather than an unverified external
+environment. Rows use short qualifiers after these four classifications when
+they make the remaining boundary clearer.
 
 | Requirement | Status | Evidence and remaining boundary |
 | --- | --- | --- |
