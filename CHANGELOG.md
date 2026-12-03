@@ -29,6 +29,7 @@
 - Add a complete upgrade checklist with evidence status and API-key rotation regression coverage; stabilize Redis concurrency tests against fixed-window boundary rollover.
 - Add configurable `DATABASE_URL` parsing with explicit `DB_*` precedence, PostgreSQL/MySQL connection options, Redis key-prefix and socket settings, upload-count limits, session/CSRF lifetime controls, legacy PBKDF2-SHA1 compatibility, exact production-host validation, Permissions-Policy, and private-response cache helpers.
 - Centralize configuration, hosting, private-media, object-storage, PWA/WebSocket, and platform guidance in the packaged human and AI-agent documentation; add coverage for the SQLite `:memory:` URL edge case and final installed-package inspection.
+- Harden identifier throttling with Unicode case folding and reject public/shared cache directives from the private-response helper; add independent security-review regression coverage.
 
 ## 1.0.0
 

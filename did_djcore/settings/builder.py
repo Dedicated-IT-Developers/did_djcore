@@ -279,6 +279,18 @@ def _safe_header_value(name: str, default: str) -> str:
     return value
 
 
+def _private_cache_control(name: str = "CORE_PRIVATE_RESPONSE_CACHE_CONTROL") -> str:
+    value = _safe_header_value(name, "private, no-store")
+    normalized = value.lower()
+    if "public" in normalized or not any(
+        token in normalized for token in ("private", "no-store", "no-cache")
+    ):
+        raise ValueError(
+            f"{name} must include private, no-store, or no-cache and must not include public."
+        )
+    return value
+
+
 def _csp_env_sources(encoded: str) -> list[str]:
     """Parse comma- or whitespace-separated CSP sources from an environment value."""
     try:
@@ -533,7 +545,7 @@ def build_settings(overrides: dict | None = None) -> dict:
         "MAX_UPLOAD_FIELDS": env_int("MAX_UPLOAD_FIELDS", 1000),
         "MAX_UPLOAD_FILES": env_int("MAX_UPLOAD_FILES", 100),
         "PERMISSIONS_POLICY": _safe_header_value("CORE_PERMISSIONS_POLICY", "camera=(), microphone=(), geolocation=(), payment=(), usb=()"),
-        "PRIVATE_RESPONSE_CACHE_CONTROL": _safe_header_value("CORE_PRIVATE_RESPONSE_CACHE_CONTROL", "private, no-store"),
+        "PRIVATE_RESPONSE_CACHE_CONTROL": _private_cache_control(),
         "SESSION_COOKIE_AGE": env_int("SESSION_COOKIE_AGE", 1209600),
         "CSRF_COOKIE_AGE": env_int("CSRF_COOKIE_AGE", 31449600),
         "ENABLE_RATE_LIMITING": rate_limiting_enabled,
@@ -601,7 +613,7 @@ def build_settings(overrides: dict | None = None) -> dict:
         "DATA_UPLOAD_MAX_NUMBER_FIELDS": env_int("MAX_UPLOAD_FIELDS", 1000),
         "DATA_UPLOAD_MAX_NUMBER_FILES": env_int("MAX_UPLOAD_FILES", 100),
         "CORE_PERMISSIONS_POLICY": _safe_header_value("CORE_PERMISSIONS_POLICY", "camera=(), microphone=(), geolocation=(), payment=(), usb=()"),
-        "CORE_PRIVATE_RESPONSE_CACHE_CONTROL": _safe_header_value("CORE_PRIVATE_RESPONSE_CACHE_CONTROL", "private, no-store"),
+        "CORE_PRIVATE_RESPONSE_CACHE_CONTROL": _private_cache_control(),
         "AUTH_USER_MODEL": core_config["AUTH_USER_MODEL"],
         "LOGIN_URL": env("LOGIN_URL", "/auth/login/"),
         "LOGIN_REDIRECT_URL": env("LOGIN_REDIRECT_URL", "/dashboard/"),

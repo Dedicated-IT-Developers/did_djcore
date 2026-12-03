@@ -25,8 +25,16 @@ class SecurityHeadersMiddleware:
 def mark_private_response(response):
     """Apply configured no-cache semantics to an authorized private response."""
     value = getattr(settings, "CORE_PRIVATE_RESPONSE_CACHE_CONTROL", "private, no-store")
-    if not value or any(char in str(value) for char in "\r\n"):
-        raise ValueError("CORE_PRIVATE_RESPONSE_CACHE_CONTROL must be a non-empty header value.")
+    normalized = str(value).lower()
+    if (
+        not value
+        or any(char in str(value) for char in "\r\n")
+        or "public" in normalized
+        or not any(token in normalized for token in ("private", "no-store", "no-cache"))
+    ):
+        raise ValueError(
+            "CORE_PRIVATE_RESPONSE_CACHE_CONTROL must be a single-line private/no-cache value."
+        )
     response["Cache-Control"] = str(value)
     response["Pragma"] = "no-cache"
     patch_vary_headers(response, ["Authorization", "Cookie"])

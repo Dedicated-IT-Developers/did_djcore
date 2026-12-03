@@ -24,6 +24,14 @@ def test_identifier_key_normalizes_email():
     assert email_key()(Request()) == "email:alice@example.com"
 
 
+def test_identifier_key_uses_casefold_for_unicode_variants():
+    class Request:
+        POST = {"email": "Straße@example.com"}
+        GET = {}
+
+    assert email_key()(Request()) == "email:strasse@example.com"
+
+
 def test_limiter_key_does_not_expose_identifier():
     from django.core.cache.backends.locmem import LocMemCache
     from django.core.cache import caches
