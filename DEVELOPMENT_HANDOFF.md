@@ -203,3 +203,6 @@ Confirmed findings fixed in this checkpoint:
   and isolated wheel installation passed with the updated docs, examples,
   and test module packaged. The 6 skips are the 4 opt-in Redis tests plus the
   2 opt-in disposable database tests.
+- Follow-up documentation checkpoint `3c22a912f372be4e12fe72d6af158ab06e53bb07`
+  uses the repository `.venv/bin/python` in the reproducible driver-install
+  commands.
