@@ -39,9 +39,9 @@ def test_real_redis_counts_concurrent_first_bucket_requests():
     with override_settings(**_redis_settings(REDIS_URL)):
         cache.clear()
         with ThreadPoolExecutor(max_workers=16) as pool:
-            results = list(
-                pool.map(lambda _: _consume("redis-race", "5/m")[0], range(32))
-            )
+                results = list(
+                    pool.map(lambda _: _consume("redis-race", "5/h")[0], range(32))
+                )
         assert sum(results) == 5
         cache.clear()
 

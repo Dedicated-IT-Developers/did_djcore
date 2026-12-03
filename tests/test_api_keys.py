@@ -11,7 +11,12 @@ from rest_framework.response import Response
 from rest_framework.test import APIClient
 from rest_framework.views import APIView
 
-from did_djcore.auth.api_keys import APIKeyAuthentication, APIKeyScopePermission, create_api_key
+from did_djcore.auth.api_keys import (
+    APIKeyAuthentication,
+    APIKeyScopePermission,
+    create_api_key,
+    rotate_api_key,
+)
 
 
 pytestmark = pytest.mark.django_db
@@ -102,4 +107,20 @@ def test_consumer_key_rejects_inactive_owner_and_does_not_store_plaintext(settin
     client = APIClient()
     client.credentials(HTTP_AUTHORIZATION=f"ApiKey {value}")
     assert client.get("/consumer/records/").status_code == 401
+
+
+def test_consumer_key_rotation_revokes_old_value_and_preserves_scope(settings):
+    settings.ROOT_URLCONF = "tests.test_api_keys"
+    _, record, old_value = _key()
+    old_expiry = record.expires_at
+    replacement, new_value = rotate_api_key(record)
+
+    assert replacement.pk != record.pk
+    assert replacement.scopes == ["records:read"]
+    assert replacement.expires_at == old_expiry
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"ApiKey {old_value}")
+    assert client.get("/consumer/records/").status_code == 401
+    client.credentials(HTTP_AUTHORIZATION=f"ApiKey {new_value}")
+    assert client.get("/consumer/records/").status_code == 200
 

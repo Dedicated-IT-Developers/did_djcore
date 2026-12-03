@@ -10,3 +10,7 @@ existing databases. Project-specific business rules and user models remain in
 the consumer project.
 
 For private media follow ../START-HERE.md; use the private storage alias, enforce object authorization, and verify deployment access controls. For production, provider configuration, and existing-database upgrades also read ../HOSTING.md.
+
+For the repository upgrade status and evidence, read the project-root
+`DEVELOPMENT_CHECKLIST.md` and `DEVELOPMENT_HANDOFF.md` before reporting a
+release or claiming provider verification.

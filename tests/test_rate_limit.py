@@ -73,7 +73,7 @@ def test_concurrent_first_bucket_requests_are_counted(monkeypatch):
 
     cache.clear()
     with ThreadPoolExecutor(max_workers=16) as pool:
-        results = list(pool.map(lambda _: rate_limit._consume("race", "5/m")[0], range(32)))
+        results = list(pool.map(lambda _: rate_limit._consume("race", "5/h")[0], range(32)))
     assert sum(results) == 5
 
 

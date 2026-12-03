@@ -8,7 +8,7 @@ Install `did-djcore[full]` for API and Redis, `did-djcore[api]` for API only, or
 
 Import `from did_djcore import *` in the project settings, add project apps and configure ROOT_URLCONF, WSGI_APPLICATION, and ASGI_APPLICATION. Your project owns its custom user model and URLs. Set `AUTH_USER_MODEL`, `AUTH_ROLE_FIELD`, `AUTH_DEFAULT_ROLE`, `SECRET_KEY`, `ALLOWED_HOSTS`, and `CORE_PUBLIC_ORIGIN` in `.env`. Public role selection is disabled by default.
 
-For production use HTTPS, a persistent database, private Redis with rate limiting enabled and required, a strong secret, SMTP, and explicit hosts. See README.md for the full configuration reference and HOSTING.md for deployment and upgrade checks.
+For production use HTTPS, a persistent database, private Redis with rate limiting enabled and required, a strong secret, SMTP, and explicit hosts. See CONFIGURATION.md for the authoritative settings reference, README.md for workflows, and HOSTING.md for deployment and upgrade checks.
 
 ## API authentication
 

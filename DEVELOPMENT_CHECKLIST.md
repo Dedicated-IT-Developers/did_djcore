@@ -1,0 +1,31 @@
+# DID-DJCore upgrade checklist
+
+This checklist reconciles the approved upgrade work with the current source
+and `DEVELOPMENT_HANDOFF.md`. “Implemented and tested” means there is local
+automated evidence. “Implemented; deployment-dependent verification pending”
+means the package behavior is covered locally but the deployment/service
+boundary was not available. “Still missing” identifies follow-up work rather
+than an unverified external environment.
+
+| Requirement | Status | Evidence and remaining boundary |
+| --- | --- | --- |
+| Preserve package rename and original Django app/migration label | Implemented and tested | `did_djcore/migrations/`; `tests/test_consumer_upgrade.py` migrates a disposable old-package consumer and checks migration records. |
+| Upgrade legacy consumer data, passwords, and auth behavior | Implemented; SQLite only | Disposable old `origin/main` API sample upgrade verifies password hash, authentication, package table, and API login. Existing production DB and MySQL/PostgreSQL compatibility remain unverified. |
+| Replace deprecated email settings with `MAILERS` | Implemented and tested | `did_djcore/settings/builder.py`, mailer regression test, and `tests/test_hosting_config.py`; no deprecation warnings in the local suite. |
+| Secure settings, HTTPS, cookies, HSTS, hosts, SMTP, and fail-closed Redis | Implemented and locally tested | `did_djcore/checks.py`, production settings subprocess check, and example `manage.py check --deploy` history. Provider secrets, TLS termination, and real service behavior remain unverified. |
+| Session registration, activation, login, logout, reset, roles | Implemented and tested | `tests/test_auth_flows.py`; valid and inactive-account flows are covered. |
+| API registration, login, JWT refresh rotation/revocation, password change, roles | Implemented and tested | `tests/test_auth_flows.py`; refresh reuse and password-change revocation are asserted. |
+| Account-enumeration resistance | Implemented and tested | Generic inactive/invalid login responses and neutral registration/reset/activation behavior are tested and documented in the AI security guide. |
+| Restrictive default rate profile | Implemented and tested | 100 distinct same-IP attempts reach 429 at `10/m`, `5/m`, `10/min`, and `5/min`; identifier budgets remain `20/m` and `5/h`. |
+| Optional 100-user classroom/shared-network profile | Implemented and tested locally | `CONFIGURATION.md`, hosting guide, env example, and `test_classroom_profile...`; 100 valid session/API logins and registrations succeed with all applicable package/DRF layers. Not a provider capacity guarantee. |
+| Cross-IP identifier limits and Redis concurrency/outage behavior | Implemented and tested | Local-memory and isolated Redis 7 tests cover same normalized identifier across IPs, atomic buckets, and fail-open/fail-closed policy. Provider Redis TLS/topology/auth remains unverified. |
+| DRF/package throttle configuration overrides | Implemented and tested | `SafeRateThrottle.get_rate()` reads current DRF settings; classroom test proved the effective runtime profile rather than an import-time default. |
+| Trusted proxy WSGI/ASGI handling | Implemented and tested locally | `tests/test_http.py` covers trusted peers, chains, malformed headers, and untrusted peers. Provider load balancer/header sanitization remains unverified. |
+| Private media overlap, traversal, and object authorization | Implemented and tested locally | `tests/test_private_media.py` covers storage path controls and owner-authorized download. Web-server, CDN, backup, bucket, and filesystem ACL behavior remain unverified. |
+| API-key hashing, scopes, expiry, inactive owner, revocation, rotation | Implemented and tested | `tests/test_api_keys.py` covers consumer endpoint scope gates, expiry, revocation, inactive owners, one-time secret storage, and rotation replacement behavior. Issuance remains trusted application code by design; no management UI is provided. |
+| Human and AI-agent documentation consolidation | Partially implemented | `CONFIGURATION.md` is authoritative and linked from human/AI entry points; hosting, security, classroom profile, and package examples are aligned. Long workflow manuals retain contextual repeated snippets and should be checked against the authority before release candidates. |
+| Wheel/sdist and installed package contents | Implemented and tested | Builds and isolated installs pass; configuration and classroom example files are present. Repeat for release candidates. |
+| Real provider deployment and existing production DB migration | Still unverified | No cPanel/Render/Windows/IIS deployment or production database was contacted. |
+| Disposable MySQL/PostgreSQL migration | Unavailable in this environment | No local service, client binary, or Docker image was available; no image was pulled and no external database was contacted. |
+
+No merge, deployment, or PyPI publication is part of this checkpoint.

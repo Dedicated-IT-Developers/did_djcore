@@ -2,6 +2,10 @@
 
 Status: IN PROGRESS. Do not publish or deploy this checkpoint as a release.
 
+Requirement-by-requirement status is maintained in
+`DEVELOPMENT_CHECKLIST.md`; this file records the detailed evidence and
+checkpoint history.
+
 ## Current verification (2026-12-03)
 
 - Starting commit: `c0be48a7f53bc2239128fdca066d2a7ba7c030cc`.
