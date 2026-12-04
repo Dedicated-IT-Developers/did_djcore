@@ -349,8 +349,8 @@ Confirmed findings fixed in this checkpoint:
   removes production variables and verifies this against a clean wheel.
 - Documentation checks now cover quick-reference relative paths and actual
   HOSTING migration references. With the rebuilt RC wheel/sdist, the focused
-  documentation/configuration suite was **8 passed**; the full suite was
-  **58 passed, 8 skipped**. Ruff and diff checks passed. The 8 full-suite
+  documentation/configuration suite was **10 passed, 0 skipped**; the full
+  suite was **60 passed, 8 skipped**. Ruff and diff checks passed. The 8 full-suite
   skips are the existing opt-in Redis/database tests plus the artifact checks
   when their environment variables are not supplied; artifact-enabled focused
   tests had no skips.
@@ -398,3 +398,55 @@ Confirmed findings fixed in this checkpoint:
   future Django releases, provider deployments, provider Redis TLS/topology,
   mysqlclient production connectivity, and migration from a real existing
   production database remain unverified.
+
+## I See Queue consumer pilot evidence (`2026-12-04`, user-provided)
+
+- The I See Queue consumer integrated RC1 locally with **93 tests passed and 5
+  skipped**, excluding Daphne. Clean SQLite migrations passed and the legacy
+  `django_project_core_settings` app label and migration graph were preserved.
+  No confirmed DID-DJCore package defect was found in that pilot.
+- The pilot did not verify MySQL/MariaDB, Redis, WebSockets, or cPanel runtime
+  behavior. Daphne/asyncio hangs occurred on the consumer's Windows host in
+  both old and new package environments, so this is not established as a
+  DID-DJCore defect.
+- The old and new `[redis]` extras both provide `django-redis`. The consumer
+  explicitly declares `django-redis` and `channels-redis`; the package docs
+  now state that `django-redis` serves Django cache/rate limiting and cannot
+  replace a Channels channel-layer backend.
+
+## Stable-release gate
+
+- Current work remains based on `1.0.0rc1`; no stable version or tag was
+  created. The root README's public links are anchored to `v1.0.0rc1` until a
+  release manager verifies that `v1.0.0` exists, then updates the links in the
+  same stable-release commit and reruns the PyPI README regression test.
+- Recommendation: **NO-GO for stable `1.0.0`; publish `1.0.0rc2` first**.
+  The reason is the immutable RC1 PyPI README link defect and its follow-up
+  fix, not a confirmed package security or migration defect. Stable artifacts
+  should be built only from the stable-version commit after the tag/link
+  verification step.
+
+## Final stable-release review (`2026-12-04`)
+
+- The current source checks passed: full `pytest -q` **60 passed, 8 skipped**;
+  artifact-enabled documentation/configuration tests **10 passed, 0 skipped**;
+  Ruff, `git diff --check`, `twine check`, and `pip check` passed. The skipped
+  tests are the existing opt-in Redis/database/provider checks when their
+  services or explicit fixtures are not supplied.
+- A fresh temporary RC1 wheel and sdist were built without changing `dist/`.
+  The wheel is **173,483 bytes**, SHA-256
+  `f359987215fb77b045fe128fb519c964482e9ecb3f07b4132d36dcc10b8acca1`; the
+  sdist is **152,415 bytes**, SHA-256
+  `d50a2a124f0a4e3cbf25cd976d2f13e8aa92c5fe20fb43b0df0a3edf030f095c`.
+  `twine check` passed and both archives contain the required code,
+  migrations, templates, static files, examples, human docs, and AI docs.
+  These are local review artifacts, not published release files.
+- The published RC1 artifacts remain the immutable byte-identical GitHub/PyPI
+  files recorded above. The current source includes the README-link fix and
+  Redis/Channels documentation, so publishing stable directly from RC1 would
+  omit reviewed changes. **NO-GO for stable 1.0.0; RC2 is recommended first.**
+- The user-provided I See Queue evidence remains positive for SQLite and
+  migration compatibility (93 passed, 5 skipped, Daphne excluded), but does
+  not verify MySQL/MariaDB, Redis, WebSockets, cPanel, or provider hosting.
+  `mysqlclient` production connectivity, Python 3.13+, future Django versions,
+  and real existing-database migration remain unverified.

@@ -4,6 +4,18 @@ This package supplies Django settings and authentication components; the
 consumer project remains responsible for its process manager, web server,
 database, Redis service, storage policy, and deployment secrets.
 
+## Redis and WebSocket dependency boundaries
+
+The package `[redis]` extra installs `django-redis` for Django cache-backed
+rate limiting and cache configuration. It does not install Django Channels or
+`channels-redis`, and `django-redis` cannot replace a Channels channel-layer
+backend. If a consumer uses WebSockets, install and configure `channels` and
+`channels-redis` in that consumer, use an ASGI server, and verify origin
+authentication, proxy upgrade handling, and Redis capacity separately. The
+package's Redis limiter and a consumer's Channels layer may share a Redis
+service only after the consumer has reviewed key namespaces, capacity,
+timeouts, and failure behavior.
+
 ## Before a production release
 
 1. Set `DJANGO_ENV=prod`, a unique `SECRET_KEY`, explicit `ALLOWED_HOSTS`, and

@@ -37,6 +37,13 @@
   identical and contain the required package, human documentation, and
   AI-agent documentation. Verify clean PyPI-wheel doc discovery without
   importing configured Django settings.
+- Document the `django-redis` versus `channels-redis` boundary for consumers
+  using WebSockets and record the I See Queue pilot evidence separately from
+  unverified provider/runtime behavior.
+- Final stable-release review: 60 tests passed and 8 opt-in tests skipped;
+  artifact-enabled documentation checks passed 10/10. The current source is
+  recommended for RC2 before stable because the published RC1 README cannot
+  receive the verified link fix in place.
 - Add isolated pytest settings and initial rate-limit tests; add WSGI/ASGI entry points to both bundled examples and resolve Ruff findings.
 - Verify both example projects with Django system checks and migrations; import WSGI/ASGI entry points.
 - Baseline verification: 6 tests passed, Ruff passed. Pytest emits eight Django `RemovedInDjango2028Warning` messages because package settings currently populate legacy `EMAIL_*` setting names; investigate migration to Django's `MAILERS` settings before Django 6.2+ support.

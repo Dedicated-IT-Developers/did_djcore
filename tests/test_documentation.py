@@ -88,6 +88,14 @@ def test_agent_quick_reference_uses_packaged_relative_paths():
         assert ((DOCS / "AI agent docs" / relative).resolve()).is_file(), relative
 
 
+def test_hosting_documents_redis_and_channels_dependency_boundaries():
+    hosting = (DOCS / "HOSTING.md").read_text(encoding="utf-8")
+    assert "django-redis" in hosting
+    assert "channels-redis" in hosting
+    assert "cannot replace" in hosting
+    assert "ASGI server" in hosting
+
+
 def test_configuration_reference_covers_effective_defaults():
     reference = (DOCS / "CONFIGURATION.md").read_text(encoding="utf-8")
     core = copy_defaults()["CORE"]
