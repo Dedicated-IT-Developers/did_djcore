@@ -1,4 +1,4 @@
-# DID-DJCore 1.0.0rc2: unified guide
+# DID-DJCore 1.0.0: unified guide
 
 Start with this guide for both authentication modes. The reference manuals remain available as README.md, README-API.md, and README-SESSION.md.
 

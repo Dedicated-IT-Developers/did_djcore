@@ -1,6 +1,6 @@
 # DID-DJCore upgrade checkpoint
 
-Status: `1.0.0rc2` prepared for review; no tag, GitHub release, or PyPI upload.
+Status: `1.0.0` prepared for review; stable tag, GitHub release, and PyPI upload are not yet performed.
 Do not treat the current work branch as a new published release.
 
 Requirement-by-requirement status is maintained in
@@ -492,3 +492,17 @@ Confirmed findings fixed in this checkpoint:
   tag verification step remains pending review: create the tag at this exact
   final commit, verify all README URLs resolve under that tag and the PyPI
   rendering, then proceed with release publication only if those checks pass.
+
+## Stable 1.0.0 review preparation (`2026-12-04`)
+
+- RC2 is published and verified at `v1.0.0rc2`; no source changes exist after
+  that tag. The stable preparation changes only the package version, stable
+  documentation links, packaged guide version labels, and release-gate text.
+- Stable links intentionally point to `v1.0.0` before that tag exists. The
+  required order is: review the final stable commit; create `v1.0.0` at that
+  exact commit; verify every README URL under the tag and on the rendered PyPI
+  page; then publish the GitHub release and PyPI files. No stable tag or
+  release is claimed yet.
+- Stable build, clean installation, archive inspection, and final test results
+  will be recorded below after the final commit is created. The existing RC2
+  artifacts are not reused as stable artifacts.

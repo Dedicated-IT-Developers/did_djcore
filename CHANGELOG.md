@@ -1,5 +1,15 @@
 # DID-DJCore Changelog
 
+## 1.0.0 (stable release, pending review)
+
+- Promotes the verified RC2 package to stable `1.0.0` without changing the
+  authentication, migration, security, configuration, or hosting behavior.
+- Updates the PyPI README and packaged human/AI entry points to stable,
+  version-matched documentation links.
+- Stable publication remains gated on building and inspecting fresh artifacts
+  from the final stable commit, creating `v1.0.0` at that exact commit, and
+  verifying the tag links and rendered PyPI README before publication.
+
 ## 1.0.0rc2 (release candidate, pending review)
 
 - Prepared the PyPI README and packaged entry-point documentation for the
