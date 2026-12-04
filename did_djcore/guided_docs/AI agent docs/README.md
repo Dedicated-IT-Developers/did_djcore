@@ -5,6 +5,10 @@ Description: Reusable Django core settings for quickly configuring projects with
 > **Purpose**
 >
 > This README is the **general setup guide** for `did-djcore`. It covers the common Django project foundation, custom user model, environment configuration, package settings, URL integration, and general security/error handling.
+
+> **Configuration authority:** Read [../CONFIGURATION.md](../CONFIGURATION.md)
+> before changing settings. This manual provides workflow guidance; its
+> examples must match the authoritative reference.
 >
 > Authentication implementation is intentionally separated into two guides:
 >
@@ -457,8 +461,7 @@ JWT_SIGNING_KEY=replace-with-a-separate-strong-jwt-signing-key
 # The attached package currently performs additional manual
 # rate checks inside several API views.
 #
-# These remain necessary until those duplicate consume()
-# calls are removed from auth/api.py.
+# These are package auth-view budgets in addition to DRF API throttles.
 
 AUTH_LOGIN_RATE=10/m
 AUTH_REGISTER_RATE=5/m

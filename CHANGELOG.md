@@ -1,13 +1,109 @@
 # DID-DJCore Changelog
 
+## 1.0.0 (stable release, pending review)
+
+- Promotes the verified RC2 package to stable `1.0.0` without changing the
+  authentication, migration, security, configuration, or hosting behavior.
+- Updates the PyPI README and packaged human/AI entry points to stable,
+  version-matched documentation links.
+- Stable publication remains gated on building and inspecting fresh artifacts
+  from the final stable commit, creating `v1.0.0` at that exact commit, and
+  verifying the tag links and rendered PyPI README before publication.
+- Stable review checks pass locally: full suite **60 passed, 8 skipped**;
+  artifact-enabled documentation checks **10 passed, 0 skipped**; Ruff,
+  `twine check`, `pip check`, and `pip-audit` passed. The skips remain opt-in
+  Redis/database/provider checks.
+
+## 1.0.0rc2 (release candidate, pending review)
+
+- Prepared the PyPI README and packaged entry-point documentation for the
+  `v1.0.0rc2` tag; links remain version-scoped and must be checked after the
+  tag exists and again on the rendered PyPI page.
+- Carries the RC1 follow-up documentation fixes, including clean installed-doc
+  discovery, the Redis/Channels dependency boundary, and I See Queue pilot
+  compatibility evidence.
+- Local verification: full suite **60 passed, 8 skipped**; artifact-enabled
+  documentation checks **10 passed, 0 skipped**; Ruff, `twine check`,
+  `pip check`, and `pip-audit` passed. The skipped tests are opt-in external
+  Redis/database/provider checks.
+- No tag, GitHub release, or PyPI upload is part of this review checkpoint.
+
+## 1.0.0rc1 (release candidate)
+
+- Release-candidate version selected for the completed local upgrade and
+  security verification work.
+- Root README now routes developers and agents to version-matched installed
+  documentation; added a concise agent quick reference and copyable
+  `AGENTS.md` template. Reconciled predecessor AI-prompt paths and clarified
+  that configuration examples are contextual.
+- Expanded the authoritative configuration matrix with supported environment
+  variables, defaults, accepted values, prerequisites, and development versus
+  production behavior. Improved API/session example installation, protected
+  workflows, and Redis guidance.
+- Added automated documentation-link, configuration-alignment, out-of-root
+  `.env` discovery, and wheel/sdist documentation-content checks.
+- Corrected packaged agent-guide paths and migration references, separated
+  activation hours from password-reset seconds in the configuration matrix,
+  and made installed-doc discovery work via `importlib.util.find_spec`
+  without importing Django settings. Added clean-wheel discovery coverage.
+- Verified disposable consumer migrations with PostgreSQL 16.16 using
+  psycopg 3.3.9 and MariaDB 11.8.10 using PyMySQL 1.2.4 plus a temporary
+  consumer-local MySQLdb shim. `mysqlclient` remains unverified because its
+  native development prerequisites were unavailable.
+- Final local Redis-backed suite: 57 passed, 2 opt-in database tests skipped;
+  wheel/sdist rebuild and isolated wheel installation passed. Provider
+  deployments, provider Redis TLS/topology, object-storage/ACL behavior, and
+  production database migration remain unverified.
+
 ## Unreleased
 
+- Fix PyPI README navigation by using absolute links anchored to the pending
+  `v1.0.0rc2` documentation tag. The release process must verify that the RC2
+  tag exists before publishing, and verify a future stable `v1.0.0` tag before
+  changing those links again; the published RC1 artifact is immutable and
+  retains its original relative links.
+- Verify the downloaded PyPI and GitHub RC1 wheel/sdist assets are byte-
+  identical and contain the required package, human documentation, and
+  AI-agent documentation. Verify clean PyPI-wheel doc discovery without
+  importing configured Django settings.
+- Document the `django-redis` versus `channels-redis` boundary for consumers
+  using WebSockets and record the I See Queue pilot evidence separately from
+  unverified provider/runtime behavior.
+- Final stable-release review: 60 tests passed and 8 opt-in tests skipped;
+  artifact-enabled documentation checks passed 10/10. The published RC1
+  README cannot receive the verified link fix in place, so RC2 is the next
+  review candidate before stable.
+- Add isolated pytest settings and initial rate-limit tests; add WSGI/ASGI entry points to both bundled examples and resolve Ruff findings.
+- Verify both example projects with Django system checks and migrations; import WSGI/ASGI entry points.
+- Baseline verification: 6 tests passed, Ruff passed. Pytest emits eight Django `RemovedInDjango2028Warning` messages because package settings currently populate legacy `EMAIL_*` setting names; investigate migration to Django's `MAILERS` settings before Django 6.2+ support.
+- Migrate generated Django email configuration to `MAILERS`; development/test verification now has 8 passing tests with no deprecation warnings.
+- Add `Retry-After` to explicit API rate-limit responses and normalize password-reset identifiers with Unicode case folding.
 - Add independent login and registration identifier budgets and hash limiter keys.
 - Normalize trusted HTTPS scheme on ASGI requests.
 - Login and registration network defaults changed; existing environment values retain precedence.
+- Add end-to-end Django session and DRF API authentication tests covering registration, activation, login, logout, password reset, JWT refresh rotation, password-change revocation, and role permissions.
+- Add trusted-proxy WSGI/ASGI tests for valid chains, untrusted peers, malformed headers, and proxy-chain boundaries.
+- Add private-media tests for path overlap, traversal, and application-owned object authorization; add shared-identifier rate-limit tests across client IPs.
 
 - Add private media storage and deployment diagnostics.
 - Fix example user migrations and active superusers.
+- Add a provider-neutral hosting and existing-database upgrade checklist, linked from the human and AI-agent entry points.
+- Add opt-in real-Redis integration tests for atomic concurrent limiter buckets and fail-open/fail-closed outage behavior.
+- Align package network rate-limit defaults with documented safer values and make inactive-account login responses generic to reduce account enumeration.
+- Add disposable legacy-schema migration coverage and a locally verifiable production-settings hosting check.
+- Add 100-attempt session/API shared-network tests that isolate package and DRF throttle layers, and add a disposable consumer upgrade test from `origin/main` through current migrations with password/authentication checks.
+- Document a secure shared-network starting profile and explicitly list remaining consumer/provider verification work.
+- Add consumer-level API-key scope, expiry, revocation, inactive-owner, and protected-endpoint tests.
+- Add one authoritative configuration reference linked from the detailed human and AI-agent manuals, plus a defaults-alignment regression test.
+- Preserve restrictive defaults while documenting an optional 120-per-minute classroom/shared-network profile with capacity assumptions and abuse tradeoffs; add 100-user successful session/API flow tests and real-Redis identifier-limit coverage.
+- Make DRF throttle rate overrides effective at throttle instantiation instead of retaining an import-time rate snapshot.
+- Add a complete upgrade checklist with evidence status and API-key rotation regression coverage; stabilize Redis concurrency tests against fixed-window boundary rollover.
+- Add configurable `DATABASE_URL` parsing with explicit `DB_*` precedence, PostgreSQL/MySQL connection options, Redis key-prefix and socket settings, upload-count limits, session/CSRF lifetime controls, legacy PBKDF2-SHA1 compatibility, exact production-host validation, Permissions-Policy, and private-response cache helpers.
+- Centralize configuration, hosting, private-media, object-storage, PWA/WebSocket, and platform guidance in the packaged human and AI-agent documentation; add coverage for the SQLite `:memory:` URL edge case and final installed-package inspection.
+- Harden identifier throttling with Unicode case folding and reject public/shared cache directives from the private-response helper; add independent security-review regression coverage.
+- Add local-only, opt-in PostgreSQL and MySQL/MariaDB consumer migration tests with unique disposable databases, old-package/current-package authentication checks, and cleanup; document exact Docker/driver commands and cache-control storage/revalidation semantics.
+- Require labeled temporary Docker containers and explicit local URLs before disposable database tests connect; current isolated Redis 7.4.12 verification passes 57 tests with the two database tests skipped because their images/drivers are unavailable.
+- Run the opt-in migration tests against fresh labeled PostgreSQL 16.16 and MariaDB 11.8.10 containers; both consumer-upgrade tests passed and all temporary containers were removed.
 
 ## 1.0.0
 

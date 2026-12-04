@@ -29,9 +29,31 @@ ASGI_APPLICATION = "config.asgi.application"
 
 DID-DJCore loads `.env` values without overriding variables supplied by the process environment. Keep secrets out of source control. Add only application-owned configuration to the project settings module.
 
-## Guided documentation
+## Version-matched documentation
 
-The `did_djcore/guided_docs/` directory is included in both the source archive and installed wheel. It contains the API, session, security, deployment, and AI-agent guides, plus runnable examples. Start with [`did_djcore/guided_docs/README.md`](did_djcore/guided_docs/README.md).
+The single documentation entry point is
+[`did_djcore/guided_docs/START-HERE.md`](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.0.0/did_djcore/guided_docs/START-HERE.md).
+It links to the general, API, session, configuration, hosting, security, and
+AI-agent guides. The same `guided_docs/` directory is included in the wheel
+and source distribution. In an installed consumer, locate documentation that
+matches the installed package—not a checkout or an unversioned website—with:
+
+```bash
+python -c "import importlib.metadata; print(importlib.metadata.version('did-djcore'))"
+python -c "from importlib.util import find_spec; from pathlib import Path; spec=find_spec('did_djcore'); print(Path(next(iter(spec.submodule_search_locations))) / 'guided_docs' / 'START-HERE.md')"
+```
+
+Use `AI agent docs/AGENT-QUICK-REFERENCE.md` for agent routing and copy
+`guided_docs/AGENTS.md` to a consumer project as its template. Configuration
+defaults and accepted environment values are authoritative only in
+`guided_docs/CONFIGURATION.md`; workflow guides contain contextual examples.
+
+Because this is the `1.0.0` README, its public documentation links are
+anchored to the `v1.0.0` tag. The release order is: finalize and review the
+commit, create the tag at that exact commit, verify each link against the tag
+and the rendered PyPI project page, then publish the GitHub release and PyPI
+distribution. Never publish while the tag or its documentation targets are
+unverified.
 
 ## Optional auth URLs
 
@@ -58,4 +80,7 @@ Review the changelog and guided docs after upgrades, then run Django system chec
 
 ## License and origin
 
-DID-DJCore is derived from `django-project-core-settings` 1.0.4. See [NOTICE](NOTICE), [UPSTREAM_CHANGELOG.md](UPSTREAM_CHANGELOG.md), and [LICENSE](LICENSE).
+DID-DJCore is derived from `django-project-core-settings` 1.0.4. See
+[NOTICE](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.0.0/NOTICE),
+[UPSTREAM_CHANGELOG.md](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.0.0/UPSTREAM_CHANGELOG.md),
+and [LICENSE](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.0.0/LICENSE).

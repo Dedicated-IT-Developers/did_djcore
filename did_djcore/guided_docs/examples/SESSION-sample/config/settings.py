@@ -1,6 +1,6 @@
 from did_djcore import *  # noqa: F403
 
-INSTALLED_APPS += [
+INSTALLED_APPS += [  # noqa: F405
     "users",
 ]
 

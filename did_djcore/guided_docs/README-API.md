@@ -2,6 +2,9 @@
 
 This guide contains the **API-based authentication implementation** for `did-djcore`. It assumes the general Django project setup in `README.md` has already been completed.
 
+> **Configuration authority:** [CONFIGURATION.md](CONFIGURATION.md) defines
+> the package defaults and combined package/DRF rate-limit profile.
+
 Browser examples below illustrate the API exchange. Their `sessionStorage`
 demo remains readable by injected scripts; a production browser should use a
 backend-for-frontend or the package's CSRF-protected session flow where
@@ -200,6 +203,10 @@ urlpatterns = [
 ## Login page
 
 The login page collects credentials and sends them to the API. The access and refresh tokens are then used by the authenticated browser flow.
+
+The API returns the same `invalid_credentials` response for wrong passwords
+and inactive accounts. Keep client-side error handling generic; distinguishing
+inactive users would disclose account existence.
 
 ### templates\users\login.html
 

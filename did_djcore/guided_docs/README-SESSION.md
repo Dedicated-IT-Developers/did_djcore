@@ -2,6 +2,9 @@
 
 This guide contains the **session-based authentication implementation** for `did-djcore`. It assumes the general Django project setup in `README.md` has already been completed.
 
+> **Configuration authority:** [CONFIGURATION.md](CONFIGURATION.md) defines
+> the package defaults and secure production profile.
+
 
 > **Flow:** General setup → authentication URLs → template overrides → sample app → decorators → permissions → data-owner checks → rate limiting → CBV security → logout.
 

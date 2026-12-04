@@ -41,6 +41,14 @@ from .rate_limit import consume, ip_key
 from .config import core_config
 
 
+def _rate_limited_response(retry_after):
+    return Response(
+        {"error": "rate_limited"},
+        status=429,
+        headers={"Retry-After": str(retry_after)},
+    )
+
+
 def api_exception_handler(exc, context):
     """Return stable API errors without exposing serializer internals."""
     response = exception_handler(exc, context)
@@ -120,10 +128,12 @@ class LoginAPIView(APIView):
     throttle_classes = [LoginRateThrottle]
 
     def post(self, request):
-        if not consume("api-login:" + ip_key(request), core_config("CORE.AUTH_LOGIN_RATE", "1200/m"))[0]:
-            return Response({"error": "rate_limited"}, status=429)
-        if not consume("api-login-email:" + str(request.data.get("email", "")).strip().casefold()[:254], core_config("CORE.AUTH_LOGIN_IDENTIFIER_RATE", "20/m"))[0]:
-            return Response({"error": "rate_limited"}, status=429)
+        allowed, retry_after = consume("api-login:" + ip_key(request), core_config("CORE.AUTH_LOGIN_RATE", "10/m"))
+        if not allowed:
+            return _rate_limited_response(retry_after)
+        allowed, retry_after = consume("api-login-email:" + str(request.data.get("email", "")).strip().casefold()[:254], core_config("CORE.AUTH_LOGIN_IDENTIFIER_RATE", "20/m"))
+        if not allowed:
+            return _rate_limited_response(retry_after)
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -138,7 +148,8 @@ class LoginAPIView(APIView):
             return Response({"error": "invalid_credentials"}, status=status.HTTP_401_UNAUTHORIZED)
 
         if not user.is_active:
-            return Response({"error": "inactive_account"}, status=status.HTTP_403_FORBIDDEN)
+            audit("api_login_failure", request, extra={"email": serializer.validated_data["email"]})
+            return Response({"error": "invalid_credentials"}, status=status.HTTP_401_UNAUTHORIZED)
 
         refresh = RefreshToken.for_user(user)
         refresh["user_id"] = str(user.pk)
@@ -175,10 +186,12 @@ class RegisterAPIView(APIView):
     throttle_classes = [RegisterRateThrottle]
 
     def post(self, request):
-        if not consume("api-register:" + ip_key(request), core_config("CORE.AUTH_REGISTER_RATE", "300/m"))[0]:
-            return Response({"error": "rate_limited"}, status=429)
-        if not consume("api-register-email:" + str(request.data.get("email", "")).strip().casefold()[:254], core_config("CORE.AUTH_REGISTER_IDENTIFIER_RATE", "5/h"))[0]:
-            return Response({"error": "rate_limited"}, status=429)
+        allowed, retry_after = consume("api-register:" + ip_key(request), core_config("CORE.AUTH_REGISTER_RATE", "5/m"))
+        if not allowed:
+            return _rate_limited_response(retry_after)
+        allowed, retry_after = consume("api-register-email:" + str(request.data.get("email", "")).strip().casefold()[:254], core_config("CORE.AUTH_REGISTER_IDENTIFIER_RATE", "5/h"))
+        if not allowed:
+            return _rate_limited_response(retry_after)
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
@@ -208,8 +221,9 @@ class PasswordResetRequestAPIView(APIView):
     throttle_classes = [PasswordResetRateThrottle]
 
     def post(self, request):
-        if not consume(f"email:{request.data.get('email', '').strip().lower()}", core_config("CORE.AUTH_PASSWORD_RESET_RATE", "5/m"))[0]:
-            return Response({"error": "rate_limited"}, status=429)
+        allowed, retry_after = consume(f"email:{request.data.get('email', '').strip().casefold()[:254]}", core_config("CORE.AUTH_PASSWORD_RESET_RATE", "5/m"))
+        if not allowed:
+            return _rate_limited_response(retry_after)
         serializer = PasswordResetRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         request_password_reset(request=request, email=serializer.validated_data["email"])
@@ -244,8 +258,9 @@ class ChangePasswordAPIView(APIView):
     throttle_classes = [AuthenticatedRateThrottle]
 
     def post(self, request):
-        if not consume(f"user:{request.user.pk}", core_config("CORE.AUTH_PASSWORD_CHANGE_RATE", "5/m"))[0]:
-            return Response({"error": "rate_limited"}, status=429)
+        allowed, retry_after = consume(f"user:{request.user.pk}", core_config("CORE.AUTH_PASSWORD_CHANGE_RATE", "5/m"))
+        if not allowed:
+            return _rate_limited_response(retry_after)
         serializer = ChangePasswordSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         if not request.user.check_password(serializer.validated_data["current_password"]):

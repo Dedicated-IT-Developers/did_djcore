@@ -5,7 +5,7 @@ import shlex
 import secrets
 import json
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 import ipaddress
 
 from django.utils.csp import CSP
@@ -45,27 +45,67 @@ def _secret_key() -> str:
 
 
 def _database(base_dir: Path) -> dict:
-    configured_engine = env("DB_ENGINE")
+    database_url = env("DATABASE_URL")
+    parsed = urlsplit(database_url) if database_url else None
+    query = parse_qs(parsed.query, keep_blank_values=True) if parsed else {}
+    if parsed and parsed.scheme in {"sqlite", "sqlite3"}:
+        url_engine, url_name = "django.db.backends.sqlite3", unquote(parsed.path or "").lstrip("/") or ":memory:"
+        url_user = url_password = url_host = url_port = ""
+    elif parsed and parsed.scheme in {"postgres", "postgresql"}:
+        url_engine, url_name = "django.db.backends.postgresql", unquote(parsed.path.lstrip("/"))
+        url_user, url_password, url_host, url_port = unquote(parsed.username or ""), unquote(parsed.password or ""), parsed.hostname or "", str(parsed.port or "")
+    elif parsed and parsed.scheme in {"mysql", "mysql2", "mysql+pymysql", "mysql+mysqlclient"}:
+        url_engine, url_name = "django.db.backends.mysql", unquote(parsed.path.lstrip("/"))
+        url_user, url_password, url_host, url_port = unquote(parsed.username or ""), unquote(parsed.password or ""), parsed.hostname or "", str(parsed.port or "")
+    elif parsed:
+        raise ValueError("DATABASE_URL must use sqlite, postgres/postgresql, or mysql.")
+    else:
+        url_engine = url_name = url_user = url_password = url_host = url_port = ""
+
+    # DATABASE_URL supplies the base connection; explicit DB_* values win over
+    # individual URL components for deployment-specific adjustments.
+    configured_engine = env("DB_ENGINE", url_engine or None)
     engine = configured_engine or "django.db.backends.sqlite3"
-    name = env("DB_NAME", "db.sqlite3" if not IS_PROD else "")
-    if IS_PROD and (not configured_engine or engine.endswith("sqlite3") or not name):
+    name = env("DB_NAME", url_name or ("db.sqlite3" if not IS_PROD else ""))
+    if IS_PROD and (not configured_engine and not database_url or engine.endswith("sqlite3") or not name):
         raise RuntimeError(
-            "Production requires a non-SQLite DB_ENGINE and a persistent DB_NAME. "
-            "Configure the database driver in the project environment."
+            "Production requires DATABASE_URL or a non-SQLite DB_ENGINE and persistent DB_NAME."
         )
-    if engine.endswith("sqlite3") and not name.startswith("/"):
+    if engine.endswith("sqlite3") and name != ":memory:" and not name.startswith("/"):
         name = str(base_dir / name)
-    return {
+    result = {
         "default": {
             "ENGINE": engine,
             "NAME": name,
-            "USER": env("DB_USER", ""),
-            "PASSWORD": env("DB_PASSWORD", ""),
-            "HOST": env("DB_HOST", ""),
-            "PORT": env("DB_PORT", ""),
+            "USER": env("DB_USER", url_user),
+            "PASSWORD": env("DB_PASSWORD", url_password),
+            "HOST": env("DB_HOST", url_host),
+            "PORT": env("DB_PORT", url_port),
             "CONN_MAX_AGE": env_int("DB_CONN_MAX_AGE", 60 if IS_PROD else 0),
         }
     }
+    options = {}
+    sslmode = env("DB_SSLMODE", (query.get("sslmode") or [None])[0])
+    if sslmode and engine.endswith("postgresql"):
+        options["sslmode"] = sslmode
+    connect_timeout = env("DB_CONNECT_TIMEOUT", (query.get("connect_timeout") or [None])[0])
+    if connect_timeout:
+        try:
+            options["connect_timeout"] = int(connect_timeout)
+        except ValueError as exc:
+            raise ValueError("DB_CONNECT_TIMEOUT must be an integer.") from exc
+    if engine.endswith("mysql"):
+        charset = env("DB_CHARSET", (query.get("charset") or [None])[0])
+        if charset:
+            options["charset"] = charset
+        ssl = {key: value for key, value in {
+            "ca": env("DB_SSL_CA"), "cert": env("DB_SSL_CERT"), "key": env("DB_SSL_KEY")
+        }.items() if value}
+        if ssl:
+            options["ssl"] = ssl
+    if options:
+        result["default"]["OPTIONS"] = options
+    return result
 
 
 def _cache(*, rate_limiting_enabled: bool) -> dict:
@@ -86,8 +126,14 @@ def _cache(*, rate_limiting_enabled: bool) -> dict:
                 "OPTIONS": {
                     "CLIENT_CLASS": "django_redis.client.DefaultClient",
                     "IGNORE_EXCEPTIONS": not redis_required,
+                    "CONNECTION_POOL_KWARGS": {
+                        "health_check_interval": env_int("REDIS_HEALTH_CHECK_INTERVAL", 30),
+                        "socket_connect_timeout": env_int("REDIS_SOCKET_CONNECT_TIMEOUT", 5),
+                        "socket_timeout": env_int("REDIS_SOCKET_TIMEOUT", 5),
+                    },
                 },
                 "TIMEOUT": 300,
+                "KEY_PREFIX": env("REDIS_KEY_PREFIX", "did-djcore"),
             }
         }
 
@@ -124,15 +170,28 @@ def _email() -> dict:
     if not 1 <= timeout <= 120:
         raise ValueError("EMAIL_TIMEOUT must be between 1 and 120 seconds.")
 
+    # Django 6.1 introduced MAILERS and deprecated the EMAIL_* settings.
+    # Keep the environment variable names stable, but emit only the new
+    # settings surface so consumers don't inherit deprecation warnings.
+    options = {}
+    if backend == smtp_backend:
+        options = {
+            "host": host,
+            "port": env_int("EMAIL_PORT", 587),
+            "use_tls": use_tls,
+            "use_ssl": use_ssl,
+            "timeout": timeout,
+            "username": user,
+            "password": password,
+        }
+
     return {
-        "EMAIL_BACKEND": backend,
-        "EMAIL_HOST": host,
-        "EMAIL_PORT": env_int("EMAIL_PORT", 587),
-        "EMAIL_USE_TLS": use_tls,
-        "EMAIL_USE_SSL": use_ssl,
-        "EMAIL_TIMEOUT": timeout,
-        "EMAIL_HOST_USER": user,
-        "EMAIL_HOST_PASSWORD": password,
+        "MAILERS": {
+            "default": {
+                "BACKEND": backend,
+                "OPTIONS": options,
+            }
+        },
         "DEFAULT_FROM_EMAIL": default_from,
     }
 
@@ -211,6 +270,26 @@ def _cookie_samesite(name: str, default: str = "Lax") -> str:
     if normalized not in accepted:
         raise ValueError(f"{name} must be Strict, Lax, or None.")
     return accepted[normalized]
+
+
+def _safe_header_value(name: str, default: str) -> str:
+    value = str(env(name, default))
+    if not value or any(char in value for char in "\r\n"):
+        raise ValueError(f"{name} must be a non-empty single-line header value.")
+    return value
+
+
+def _private_cache_control(name: str = "CORE_PRIVATE_RESPONSE_CACHE_CONTROL") -> str:
+    value = _safe_header_value(name, "private, no-store")
+    normalized = value.lower()
+    directives = {part.strip().split("=", 1)[0].strip() for part in normalized.split(",")}
+    if {"public", "s-maxage"} & directives or not {
+        "private", "no-store", "no-cache"
+    } & directives:
+        raise ValueError(
+            f"{name} must include private, no-store, or no-cache and must not include public or s-maxage."
+        )
+    return value
 
 
 def _csp_env_sources(encoded: str) -> list[str]:
@@ -357,6 +436,10 @@ def build_settings(overrides: dict | None = None) -> dict:
         raise RuntimeError("ALLOWED_HOSTS must be explicitly configured when DJANGO_ENV=prod.")
     if IS_PROD and "*" in configured_hosts:
         raise RuntimeError("ALLOWED_HOSTS must not contain '*' when DJANGO_ENV=prod.")
+    if IS_PROD and env_bool("CORE_REQUIRE_EXACT_HOSTS", True) and any(
+        host.startswith(".") or "*" in host for host in configured_hosts
+    ):
+        raise RuntimeError("Production ALLOWED_HOSTS must contain exact hostnames when CORE_REQUIRE_EXACT_HOSTS=true.")
 
     apps = [
         "did_djcore",
@@ -398,9 +481,13 @@ def build_settings(overrides: dict | None = None) -> dict:
         "SESSION_COOKIE_HTTPONLY": True,
         "SESSION_COOKIE_SECURE": IS_PROD,
         "SESSION_COOKIE_SAMESITE": _cookie_samesite("SESSION_COOKIE_SAMESITE"),
+        "SESSION_COOKIE_AGE": env_int("SESSION_COOKIE_AGE", 1209600),
+        "SESSION_EXPIRE_AT_BROWSER_CLOSE": env_bool("SESSION_EXPIRE_AT_BROWSER_CLOSE", False),
+        "SESSION_SAVE_EVERY_REQUEST": env_bool("SESSION_SAVE_EVERY_REQUEST", False),
         "CSRF_COOKIE_HTTPONLY": False,
         "CSRF_COOKIE_SECURE": IS_PROD,
         "CSRF_COOKIE_SAMESITE": _cookie_samesite("CSRF_COOKIE_SAMESITE"),
+        "CSRF_COOKIE_AGE": env_int("CSRF_COOKIE_AGE", 31449600),
         "CSRF_USE_SESSIONS": False,
         "X_FRAME_OPTIONS": "DENY",
         "SECURE_CONTENT_TYPE_NOSNIFF": True,
@@ -434,17 +521,17 @@ def build_settings(overrides: dict | None = None) -> dict:
         "AUTH_VERIFY_HOURS": env_int("AUTH_VERIFY_HOURS", 24),
         "AUTH_RESET_SECONDS": env_int("AUTH_RESET_SECONDS", 3600),
         "PUBLIC_ORIGIN": public_origin,
-        "AUTH_LOGIN_RATE": env("AUTH_LOGIN_RATE", "1200/m"),
+        "AUTH_LOGIN_RATE": env("AUTH_LOGIN_RATE", "10/m"),
         "AUTH_LOGIN_IDENTIFIER_RATE": env("AUTH_LOGIN_IDENTIFIER_RATE", "20/m"),
-        "AUTH_REGISTER_RATE": env("AUTH_REGISTER_RATE", "300/m"),
+        "AUTH_REGISTER_RATE": env("AUTH_REGISTER_RATE", "5/m"),
         "AUTH_REGISTER_IDENTIFIER_RATE": env("AUTH_REGISTER_IDENTIFIER_RATE", "5/h"),
         "AUTH_PASSWORD_RESET_RATE": env("AUTH_PASSWORD_RESET_RATE", "5/m"),
         "AUTH_PASSWORD_CHANGE_RATE": env("AUTH_PASSWORD_CHANGE_RATE", "5/m"),
         "AUTH_ACTIVATION_RESEND_RATE": env("AUTH_ACTIVATION_RESEND_RATE", "3/h"),
         "API_PUBLIC_RATE": env("API_PUBLIC_RATE", "100/min"),
         "API_AUTHENTICATED_RATE": env("API_AUTHENTICATED_RATE", "1000/min"),
-        "API_LOGIN_RATE": env("API_LOGIN_RATE", "1200/min"),
-        "API_REGISTER_RATE": env("API_REGISTER_RATE", "300/min"),
+        "API_LOGIN_RATE": env("API_LOGIN_RATE", "10/min"),
+        "API_REGISTER_RATE": env("API_REGISTER_RATE", "5/min"),
         "API_RESET_RATE": env("API_RESET_RATE", "5/min"),
         "PASSWORD_MIN_LENGTH": env_int("PASSWORD_MIN_LENGTH", 12),
         "JWT_ACCESS_MINUTES": env_int("JWT_ACCESS_MINUTES", 15),
@@ -452,9 +539,20 @@ def build_settings(overrides: dict | None = None) -> dict:
         "JWT_ALGORITHM": env("JWT_ALGORITHM", "HS256"),
         "REDIS_URL": env("REDIS_URL", "redis://127.0.0.1:6379/1"),
         "REDIS_REQUIRED": env_bool("CORE_REDIS_REQUIRED", IS_PROD and env_bool("CORE_ENABLE_REDIS", False)),
+        "REDIS_KEY_PREFIX": env("REDIS_KEY_PREFIX", "did-djcore"),
+        "REDIS_SOCKET_CONNECT_TIMEOUT": env_int("REDIS_SOCKET_CONNECT_TIMEOUT", 5),
+        "REDIS_SOCKET_TIMEOUT": env_int("REDIS_SOCKET_TIMEOUT", 5),
+        "REDIS_HEALTH_CHECK_INTERVAL": env_int("REDIS_HEALTH_CHECK_INTERVAL", 30),
+        "MAX_UPLOAD_FIELDS": env_int("MAX_UPLOAD_FIELDS", 1000),
+        "MAX_UPLOAD_FILES": env_int("MAX_UPLOAD_FILES", 100),
+        "PERMISSIONS_POLICY": _safe_header_value("CORE_PERMISSIONS_POLICY", "camera=(), microphone=(), geolocation=(), payment=(), usb=()"),
+        "PRIVATE_RESPONSE_CACHE_CONTROL": _private_cache_control(),
+        "SESSION_COOKIE_AGE": env_int("SESSION_COOKIE_AGE", 1209600),
+        "CSRF_COOKIE_AGE": env_int("CSRF_COOKIE_AGE", 31449600),
         "ENABLE_RATE_LIMITING": rate_limiting_enabled,
         "TRUST_PROXY": env_bool("CORE_TRUST_PROXY", False),
         "TRUSTED_PROXY_CIDRS": trusted_proxy_cidrs,
+        "REQUIRE_EXACT_HOSTS": env_bool("CORE_REQUIRE_EXACT_HOSTS", IS_PROD),
     })
     # Session limiters parse these at request time; reject invalid deployment
     # configuration during settings construction instead of failing open later.
@@ -513,6 +611,10 @@ def build_settings(overrides: dict | None = None) -> dict:
         "CORE_PRIVATE_MEDIA_CHECKS": env_bool("CORE_PRIVATE_MEDIA_CHECKS", True),
         "DATA_UPLOAD_MAX_MEMORY_SIZE": env_int("MAX_UPLOAD_BYTES", 10 * 1024 * 1024),
         "FILE_UPLOAD_MAX_MEMORY_SIZE": env_int("MAX_MEMORY_UPLOAD_BYTES", 10 * 1024 * 1024),
+        "DATA_UPLOAD_MAX_NUMBER_FIELDS": env_int("MAX_UPLOAD_FIELDS", 1000),
+        "DATA_UPLOAD_MAX_NUMBER_FILES": env_int("MAX_UPLOAD_FILES", 100),
+        "CORE_PERMISSIONS_POLICY": _safe_header_value("CORE_PERMISSIONS_POLICY", "camera=(), microphone=(), geolocation=(), payment=(), usb=()"),
+        "CORE_PRIVATE_RESPONSE_CACHE_CONTROL": _private_cache_control(),
         "AUTH_USER_MODEL": core_config["AUTH_USER_MODEL"],
         "LOGIN_URL": env("LOGIN_URL", "/auth/login/"),
         "LOGIN_REDIRECT_URL": env("LOGIN_REDIRECT_URL", "/dashboard/"),
@@ -523,6 +625,7 @@ def build_settings(overrides: dict | None = None) -> dict:
         "PASSWORD_HASHERS": [
             "django.contrib.auth.hashers.Argon2PasswordHasher",
             "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+            "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
         ],
         "PASSWORD_RESET_TIMEOUT": core_config["AUTH_RESET_SECONDS"],
         "PASSWORD_MIN_LENGTH": core_config["PASSWORD_MIN_LENGTH"],
@@ -544,6 +647,8 @@ def build_settings(overrides: dict | None = None) -> dict:
             "CORS_ALLOW_CREDENTIALS": cors_allow_credentials,
             "CORS_URLS_REGEX": r"^/api/.*$",
         })
+
+    config["MIDDLEWARE"].insert(1, "did_djcore.http.SecurityHeadersMiddleware")
 
     if api_enabled:
         config.update(_api_settings(core_config, config["SECRET_KEY"]))
