@@ -503,6 +503,19 @@ Confirmed findings fixed in this checkpoint:
   exact commit; verify every README URL under the tag and on the rendered PyPI
   page; then publish the GitHub release and PyPI files. No stable tag or
   release is claimed yet.
-- Stable build, clean installation, archive inspection, and final test results
-  will be recorded below after the final commit is created. The existing RC2
-  artifacts are not reused as stable artifacts.
+- Stable review checks from the current preparation commit passed: full
+  `pytest -q` **60 passed, 8 skipped**; artifact-enabled
+  documentation/configuration checks **10 passed, 0 skipped**; Ruff,
+  `git diff --check`, `pip check`, and `pip-audit` passed. The eight skips are
+  the opt-in Redis/database/provider checks, and pip-audit skipped only the
+  stale editable local package metadata because `did-djcore 1.0.0` is not on
+  PyPI.
+- A fresh stable wheel and sdist passed `twine check`. Archive inspection found
+  121 wheel and 179 sdist entries, including both migrations, API/session
+  examples, human documentation, and AI-agent documentation, with no
+  bytecode, cache, or SQLite artifacts. A clean wheel install reported
+  `1.0.0` and located/read the version-matched human and AI docs without
+  importing `did_djcore` or configuring Django settings.
+- These checks must be repeated for the final documentation checkpoint below;
+  the final artifact paths and SHA-256 values are reported with that exact
+  final commit. No stable tag, GitHub release, or PyPI upload exists.

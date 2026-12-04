@@ -9,6 +9,10 @@
 - Stable publication remains gated on building and inspecting fresh artifacts
   from the final stable commit, creating `v1.0.0` at that exact commit, and
   verifying the tag links and rendered PyPI README before publication.
+- Stable review checks pass locally: full suite **60 passed, 8 skipped**;
+  artifact-enabled documentation checks **10 passed, 0 skipped**; Ruff,
+  `twine check`, `pip check`, and `pip-audit` passed. The skips remain opt-in
+  Redis/database/provider checks.
 
 ## 1.0.0rc2 (release candidate, pending review)
 
