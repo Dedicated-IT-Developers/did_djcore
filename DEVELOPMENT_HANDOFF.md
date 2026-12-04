@@ -462,8 +462,8 @@ Confirmed findings fixed in this checkpoint:
   that exact commit; verify all GitHub documentation targets and the rendered
   PyPI README; then create the pre-release and upload only after review.
 - Fresh RC2 build, clean installation, archive inspection, and final test
-  results will be recorded below after the build completes. Published RC1
-  artifacts and the temporary RC1 review artifacts are not reused.
+  results are recorded below. Published RC1 artifacts and the temporary RC1
+  review artifacts were not reused.
 
 ### RC2 verification results
 
@@ -473,12 +473,12 @@ Confirmed findings fixed in this checkpoint:
   reported no known vulnerabilities; it skipped only the stale editable local
   `did-djcore 1.0.0` metadata because that version is not on PyPI.
 - Fresh artifacts are stored outside the repository at
-  `/workspace/did_djcore-rc2-artifacts/`:
-  `did_djcore-1.0.0rc2-py3-none-any.whl` is **173,516 bytes**, SHA-256
-  `df8c87a9af00a98611df1dbcd7ab89b353711e12857dd844709be9c5f670083e`;
-  `did_djcore-1.0.0rc2.tar.gz` is **152,760 bytes**, SHA-256
-  `1f8a6fb42b83489a55706247ffb7d64ee9fcf026743e2c957f7b9d3b1849ea00`.
-  `twine check` passed for both.
+  `/workspace/did_djcore-1.0.0rc2-final-release/` as
+  `did_djcore-1.0.0rc2-py3-none-any.whl` and
+  `did_djcore-1.0.0rc2.tar.gz`; `twine check` passed for both. The final
+  artifact sizes and SHA-256 values are reported with the final commit below.
+  The sdist embeds this handoff, so its digest must be taken from the exact
+  final build rather than copied into the source archive itself.
 - Archive inspection found 121 wheel and 179 sdist entries, including both
   migrations, API/session examples, human documentation, and AI-agent
   documentation. No `.pyc`, `__pycache__`, or SQLite artifacts were present.
