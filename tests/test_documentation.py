@@ -44,6 +44,17 @@ def test_internal_documentation_links_and_required_files_exist():
     assert all((DOCS / relative).is_file() for relative in REQUIRED_DOCS)
 
 
+def test_pypi_readme_links_are_absolute_and_release_scoped():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    links = re.findall(r"\[[^\]]+\]\(([^)]+)\)", readme)
+    expected_prefix = "https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.0.0rc1/"
+    assert links
+    assert all(link.startswith(expected_prefix) for link in links)
+    assert f"{expected_prefix}did_djcore/guided_docs/START-HERE.md" in links
+    assert f"{expected_prefix}LICENSE" in links
+    assert "`v1.0.0` tag exists" in readme
+
+
 def test_legacy_agent_paths_are_not_current_references():
     prompt = (DOCS / "AI agent docs" / "AI-AGENT-PROMPTS.txt").read_text(encoding="utf-8")
     # The predecessor name may occur once in a migration-attribution note,

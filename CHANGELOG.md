@@ -29,6 +29,14 @@
 
 ## Unreleased
 
+- Fix PyPI README navigation by using absolute links anchored to the current
+  `v1.0.0rc1` documentation tag. The release process must verify that a future
+  stable `v1.0.0` tag exists before changing those links; the published RC1
+  artifact is immutable and retains its original relative links.
+- Verify the downloaded PyPI and GitHub RC1 wheel/sdist assets are byte-
+  identical and contain the required package, human documentation, and
+  AI-agent documentation. Verify clean PyPI-wheel doc discovery without
+  importing configured Django settings.
 - Add isolated pytest settings and initial rate-limit tests; add WSGI/ASGI entry points to both bundled examples and resolve Ruff findings.
 - Verify both example projects with Django system checks and migrations; import WSGI/ASGI entry points.
 - Baseline verification: 6 tests passed, Ruff passed. Pytest emits eight Django `RemovedInDjango2028Warning` messages because package settings currently populate legacy `EMAIL_*` setting names; investigate migration to Django's `MAILERS` settings before Django 6.2+ support.

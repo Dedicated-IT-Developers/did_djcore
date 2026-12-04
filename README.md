@@ -32,7 +32,7 @@ DID-DJCore loads `.env` values without overriding variables supplied by the proc
 ## Version-matched documentation
 
 The single documentation entry point is
-[`did_djcore/guided_docs/START-HERE.md`](did_djcore/guided_docs/START-HERE.md).
+[`did_djcore/guided_docs/START-HERE.md`](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.0.0rc1/did_djcore/guided_docs/START-HERE.md).
 It links to the general, API, session, configuration, hosting, security, and
 AI-agent guides. The same `guided_docs/` directory is included in the wheel
 and source distribution. In an installed consumer, locate documentation that
@@ -47,6 +47,12 @@ Use `AI agent docs/AGENT-QUICK-REFERENCE.md` for agent routing and copy
 `guided_docs/AGENTS.md` to a consumer project as its template. Configuration
 defaults and accepted environment values are authoritative only in
 `guided_docs/CONFIGURATION.md`; workflow guides contain contextual examples.
+
+Because this is the `1.0.0rc1` README, its public documentation links are
+anchored to the `v1.0.0rc1` tag. Before creating stable `1.0.0`, verify that
+the `v1.0.0` tag exists and update these links to that tag; if the stable tag
+does not exist, keep the release-candidate reference rather than linking to a
+future or moving branch.
 
 ## Optional auth URLs
 
@@ -73,4 +79,7 @@ Review the changelog and guided docs after upgrades, then run Django system chec
 
 ## License and origin
 
-DID-DJCore is derived from `django-project-core-settings` 1.0.4. See [NOTICE](NOTICE), [UPSTREAM_CHANGELOG.md](UPSTREAM_CHANGELOG.md), and [LICENSE](LICENSE).
+DID-DJCore is derived from `django-project-core-settings` 1.0.4. See
+[NOTICE](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.0.0rc1/NOTICE),
+[UPSTREAM_CHANGELOG.md](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.0.0rc1/UPSTREAM_CHANGELOG.md),
+and [LICENSE](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.0.0rc1/LICENSE).

@@ -1,6 +1,7 @@
 # DID-DJCore upgrade checkpoint
 
-Status: IN PROGRESS. Do not publish or deploy this checkpoint as a release.
+Status: `1.0.0rc1` published; follow-up documentation fixes are in progress.
+Do not treat the current work branch as a new published release.
 
 Requirement-by-requirement status is maintained in
 `DEVELOPMENT_CHECKLIST.md`; this file records the detailed evidence and
@@ -357,3 +358,43 @@ Confirmed findings fixed in this checkpoint:
   `did_djcore-1.0.0rc1.tar.gz`; direct inspection found 121 wheel and 179
   sdist entries, with no bytecode, cache-directory, or SQLite artifacts. No
   release was created and no PyPI publication occurred.
+
+## Published RC1 verification and follow-up (`2026-12-04`)
+
+- GitHub release `v1.0.0rc1` is a pre-release targeting
+  `67af5124144cf089e4f41ecffa85a08476b1ec93`. PR #1 remains open and draft.
+- PyPI metadata reports `did-djcore` version `1.0.0rc1`, `Requires-Python >=3.12`,
+  and both expected files. Downloaded PyPI files and GitHub release assets are
+  byte-identical: wheel size **173,015** and SHA-256
+  `df5b115207b77d3ee88f50acf756585fdbdabe08267bc3b56a9ed329669a0884`; sdist
+  size **151,209** and SHA-256
+  `b00479648c95b816a7536d12eb5de5269a7998d1485cbfdb89b33f029ed2d2c8`.
+- Archive inspection found the required package code, both migrations, auth
+  templates, static files, API/session examples, `START-HERE.md`,
+  `CONFIGURATION.md`, `HOSTING.md`, `AGENTS.md`, and AI-agent docs in both
+  distributions. No bytecode, cache directories, or SQLite artifacts were
+  present.
+- A downloaded PyPI wheel installed into a clean target outside the checkout.
+  With production variables absent, `importlib.util.find_spec` located and
+  read `guided_docs/START-HERE.md` and `CONFIGURATION.md` without importing
+  `did_djcore` or building Django settings.
+- The published RC1 root README had relative links that are unsafe for PyPI
+  rendering. The working tree now uses absolute links anchored to
+  `v1.0.0rc1`, adds a regression test, and explains that stable links must be
+  changed only after verifying a `v1.0.0` tag exists. Since PyPI/GitHub
+  artifacts are immutable, this fix is not present in published RC1 and is a
+  reason to recommend `1.0.0rc2` before stable release.
+- New documentation/release checks: focused artifact-enabled suite **9
+  passed, 0 skipped**; full suite **59 passed, 8 skipped**; Ruff, diff checks,
+  and `twine check` passed. The 8 skips remain the opt-in Redis/database and
+  artifact checks when their environment variables are not supplied; the
+  artifact-enabled focused run had no skips.
+- `pip check` passed. `pip-audit` reported no known vulnerabilities for the
+  audited dependencies; it skipped the stale editable local package metadata
+  (`did-djcore 1.0.0`) as not found on PyPI. A clean PyPI-wheel install,
+  rather than that stale environment, verified the published package version.
+- Python 3.12.14/Django 6.1.4 and the published `Requires-Python >=3.12` /
+  Django `<6.2` range are locally represented, but Python 3.13+ patch levels,
+  future Django releases, provider deployments, provider Redis TLS/topology,
+  mysqlclient production connectivity, and migration from a real existing
+  production database remain unverified.
