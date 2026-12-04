@@ -1,6 +1,6 @@
 # DID-DJCore upgrade checkpoint
 
-Status: `1.0.0rc1` published; follow-up documentation fixes are in progress.
+Status: `1.0.0rc2` prepared for review; no tag, GitHub release, or PyPI upload.
 Do not treat the current work branch as a new published release.
 
 Requirement-by-requirement status is maintained in
@@ -414,7 +414,7 @@ Confirmed findings fixed in this checkpoint:
   now state that `django-redis` serves Django cache/rate limiting and cannot
   replace a Channels channel-layer backend.
 
-## Stable-release gate
+## Stable-release gate from RC1 review
 
 - Current work remains based on `1.0.0rc1`; no stable version or tag was
   created. The root README's public links are anchored to `v1.0.0rc1` until a
@@ -450,3 +450,45 @@ Confirmed findings fixed in this checkpoint:
   not verify MySQL/MariaDB, Redis, WebSockets, cPanel, or provider hosting.
   `mysqlclient` production connectivity, Python 3.13+, future Django versions,
   and real existing-database migration remain unverified.
+
+## RC2 review preparation (`2026-12-04`)
+
+- Starting point was commit `34d331e2fc916b1f3dfcdbf32ead3e5cd7f5cfa5` with a
+  clean working tree. The package version, root README links, packaged guide
+  title/index, checklist target, and release notes are now aligned to
+  `1.0.0rc2`.
+- RC2 links point to `v1.0.0rc2`, which is intentionally not claimed to exist
+  yet. The release order is: review the final RC2 commit; create the tag at
+  that exact commit; verify all GitHub documentation targets and the rendered
+  PyPI README; then create the pre-release and upload only after review.
+- Fresh RC2 build, clean installation, archive inspection, and final test
+  results will be recorded below after the build completes. Published RC1
+  artifacts and the temporary RC1 review artifacts are not reused.
+
+### RC2 verification results
+
+- Full `PYTHONPATH=. .venv/bin/python -m pytest -q`: **60 passed, 8 skipped**.
+  Artifact-enabled documentation/configuration tests: **10 passed, 0
+  skipped**. Ruff, `git diff --check`, and `pip check` passed. `pip-audit`
+  reported no known vulnerabilities; it skipped only the stale editable local
+  `did-djcore 1.0.0` metadata because that version is not on PyPI.
+- Fresh artifacts are stored outside the repository at
+  `/workspace/did_djcore-rc2-artifacts/`:
+  `did_djcore-1.0.0rc2-py3-none-any.whl` is **173,516 bytes**, SHA-256
+  `df8c87a9af00a98611df1dbcd7ab89b353711e12857dd844709be9c5f670083e`;
+  `did_djcore-1.0.0rc2.tar.gz` is **152,760 bytes**, SHA-256
+  `1f8a6fb42b83489a55706247ffb7d64ee9fcf026743e2c957f7b9d3b1849ea00`.
+  `twine check` passed for both.
+- Archive inspection found 121 wheel and 179 sdist entries, including both
+  migrations, API/session examples, human documentation, and AI-agent
+  documentation. No `.pyc`, `__pycache__`, or SQLite artifacts were present.
+- A clean target install with production variables and
+  `DJANGO_SETTINGS_MODULE` absent reported version `1.0.0rc2`; `find_spec`
+  located and read `START-HERE.md` and the AI index without importing
+  `did_djcore` or building Django settings.
+- The clean-install command was first retried after correcting a test-harness
+  working-directory path; the successful rerun above is the result counted.
+- No RC2 tag, GitHub release, or PyPI/TestPyPI upload was created. The RC2
+  tag verification step remains pending review: create the tag at this exact
+  final commit, verify all README URLs resolve under that tag and the PyPI
+  rendering, then proceed with release publication only if those checks pass.

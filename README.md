@@ -32,7 +32,7 @@ DID-DJCore loads `.env` values without overriding variables supplied by the proc
 ## Version-matched documentation
 
 The single documentation entry point is
-[`did_djcore/guided_docs/START-HERE.md`](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.0.0rc1/did_djcore/guided_docs/START-HERE.md).
+[`did_djcore/guided_docs/START-HERE.md`](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.0.0rc2/did_djcore/guided_docs/START-HERE.md).
 It links to the general, API, session, configuration, hosting, security, and
 AI-agent guides. The same `guided_docs/` directory is included in the wheel
 and source distribution. In an installed consumer, locate documentation that
@@ -48,11 +48,13 @@ Use `AI agent docs/AGENT-QUICK-REFERENCE.md` for agent routing and copy
 defaults and accepted environment values are authoritative only in
 `guided_docs/CONFIGURATION.md`; workflow guides contain contextual examples.
 
-Because this is the `1.0.0rc1` README, its public documentation links are
-anchored to the `v1.0.0rc1` tag. Before creating stable `1.0.0`, verify that
-the `v1.0.0` tag exists and update these links to that tag; if the stable tag
-does not exist, keep the release-candidate reference rather than linking to a
-future or moving branch.
+Because this is the `1.0.0rc2` README, its public documentation links are
+anchored to the `v1.0.0rc2` tag. Before creating the RC2 tag, verify that the
+release commit is final. After the tag exists, verify each link against the
+tag and the rendered PyPI project page. Before creating stable `1.0.0`, update
+these links to `v1.0.0` only after verifying that the stable `1.0.0` tag exists;
+never link
+to a future or moving branch.
 
 ## Optional auth URLs
 
@@ -80,6 +82,6 @@ Review the changelog and guided docs after upgrades, then run Django system chec
 ## License and origin
 
 DID-DJCore is derived from `django-project-core-settings` 1.0.4. See
-[NOTICE](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.0.0rc1/NOTICE),
-[UPSTREAM_CHANGELOG.md](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.0.0rc1/UPSTREAM_CHANGELOG.md),
-and [LICENSE](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.0.0rc1/LICENSE).
+[NOTICE](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.0.0rc2/NOTICE),
+[UPSTREAM_CHANGELOG.md](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.0.0rc2/UPSTREAM_CHANGELOG.md),
+and [LICENSE](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.0.0rc2/LICENSE).

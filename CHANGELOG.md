@@ -1,5 +1,19 @@
 # DID-DJCore Changelog
 
+## 1.0.0rc2 (release candidate, pending review)
+
+- Prepared the PyPI README and packaged entry-point documentation for the
+  `v1.0.0rc2` tag; links remain version-scoped and must be checked after the
+  tag exists and again on the rendered PyPI page.
+- Carries the RC1 follow-up documentation fixes, including clean installed-doc
+  discovery, the Redis/Channels dependency boundary, and I See Queue pilot
+  compatibility evidence.
+- Local verification: full suite **60 passed, 8 skipped**; artifact-enabled
+  documentation checks **10 passed, 0 skipped**; Ruff, `twine check`,
+  `pip check`, and `pip-audit` passed. The skipped tests are opt-in external
+  Redis/database/provider checks.
+- No tag, GitHub release, or PyPI upload is part of this review checkpoint.
+
 ## 1.0.0rc1 (release candidate)
 
 - Release-candidate version selected for the completed local upgrade and
@@ -29,10 +43,11 @@
 
 ## Unreleased
 
-- Fix PyPI README navigation by using absolute links anchored to the current
-  `v1.0.0rc1` documentation tag. The release process must verify that a future
-  stable `v1.0.0` tag exists before changing those links; the published RC1
-  artifact is immutable and retains its original relative links.
+- Fix PyPI README navigation by using absolute links anchored to the pending
+  `v1.0.0rc2` documentation tag. The release process must verify that the RC2
+  tag exists before publishing, and verify a future stable `v1.0.0` tag before
+  changing those links again; the published RC1 artifact is immutable and
+  retains its original relative links.
 - Verify the downloaded PyPI and GitHub RC1 wheel/sdist assets are byte-
   identical and contain the required package, human documentation, and
   AI-agent documentation. Verify clean PyPI-wheel doc discovery without
@@ -41,9 +56,9 @@
   using WebSockets and record the I See Queue pilot evidence separately from
   unverified provider/runtime behavior.
 - Final stable-release review: 60 tests passed and 8 opt-in tests skipped;
-  artifact-enabled documentation checks passed 10/10. The current source is
-  recommended for RC2 before stable because the published RC1 README cannot
-  receive the verified link fix in place.
+  artifact-enabled documentation checks passed 10/10. The published RC1
+  README cannot receive the verified link fix in place, so RC2 is the next
+  review candidate before stable.
 - Add isolated pytest settings and initial rate-limit tests; add WSGI/ASGI entry points to both bundled examples and resolve Ruff findings.
 - Verify both example projects with Django system checks and migrations; import WSGI/ASGI entry points.
 - Baseline verification: 6 tests passed, Ruff passed. Pytest emits eight Django `RemovedInDjango2028Warning` messages because package settings currently populate legacy `EMAIL_*` setting names; investigate migration to Django's `MAILERS` settings before Django 6.2+ support.
