@@ -115,9 +115,19 @@ checkpoint history.
   neutral responses that do not disclose account eligibility. `CONFIGURATION.md`,
   `README-HYBRID.md`, `README-API.md`, and `AI agent docs/AUTH-HYBRID.md` now
   say this directly; regression checks cover the documentation.
-- Final build from the reviewed commit, package installation, and artifact
-  hashes are recorded below once the current source/report changes are
-  committed and built.
+- Final 1.1.0 review build command:
+  `.venv/bin/python -m build --no-isolation --sdist --wheel --outdir
+  /tmp/did-djcore-1.1.0-final-20261212`. The wheel and sdist are
+  `did_djcore-1.1.0-py3-none-any.whl` and `did_djcore-1.1.0.tar.gz` in that
+  directory. Both passed `twine check --strict`; the artifact-aware docs
+  suite passed **11/11**; installed-wheel `pip check` reported no broken
+  requirements. Wheel metadata reports `1.1.0`; inspection found 127 wheel
+  entries and 186 sdist entries, including migration `0003`, auth templates,
+  static files, API/session examples, and human/AI docs. No bytecode, cache,
+  or SQLite artifacts were found. The installed wheel's API and session
+  examples each passed `manage.py check`, `migrate --noinput`, and WSGI/ASGI
+  imports. Exact artifact hashes are included in the draft PR and final review
+  report; these artifacts remain local and unpublished.
 - Provider deployment, provider Redis TLS/topology, mysqlclient production
   connectivity, cPanel runtime, WebSockets, and production database migration
   remain unverified. No external consumer or production database was contacted.
