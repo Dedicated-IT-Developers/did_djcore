@@ -45,11 +45,27 @@ checkpoint history.
   reported no changes. Skips in the unconfigured full run: four opt-in Redis
   tests, two disposable database tests, and two artifact-enabled docs tests.
 - The artifact-enabled documentation suite passed **10 tests, 0 skipped** on
-  fresh review distributions. The 1.1.0 wheel installed in a new venv;
-  `pip check`, version-matched human/AI documentation discovery without
-  importing `did_djcore` or Django settings, and API/session example checks,
-  migrations, WSGI and ASGI imports passed. Exact artifact hashes and final
-  commit are added after the last rebuild/checkpoint.
+  the final review distributions. The wheel and sdist were rebuilt from
+  source commit `38f1b04f71d585569c69ad4b14169eccde7a44de` with:
+  `.venv/bin/python -m build --no-isolation --sdist --wheel --outdir
+  /tmp/did-djcore-1.1.0-final-20261212`.
+- Final review artifacts (not uploaded):
+  `did_djcore-1.1.0-py3-none-any.whl`, 185,047 bytes, SHA-256
+  `492362c20bcc586be9d67f08217f01597356a5d16aba227892b3375d6b1d9f39`, at
+  `/tmp/did-djcore-1.1.0-final-20261212/did_djcore-1.1.0-py3-none-any.whl`;
+  `did_djcore-1.1.0.tar.gz`, 165,794 bytes, SHA-256
+  `a6ffbf354afafbfd04cfb3888c1ac982a08828f8d975d5b128a82015ba48690e`, at
+  `/tmp/did-djcore-1.1.0-final-20261212/did_djcore-1.1.0.tar.gz`.
+  Both passed `twine check --strict`. Archive inspection confirmed migrations,
+  templates/static content, API/session examples, and human/AI docs; no
+  bytecode, cache, or SQLite artifacts were present.
+- The artifact-aware documentation tests passed **10/10** with
+  `DID_DJCORE_DIST_DIR` and `DID_DJCORE_WHEEL_PATH` set. Reinstalled the exact
+  wheel into the existing isolated consumer venv and ran `pip check` (no
+  broken requirements); the separate clean-target documentation test located
+  and read version-matched human/AI docs without importing the package or
+  Django settings. API and session examples extracted from that installed
+  wheel passed `manage.py check`, `migrate --noinput`, and WSGI/ASGI imports.
 - The opt-in old-consumer upgrade test passed against a fresh PostgreSQL
   16.16 container with psycopg 3.3.9 (**1 passed, 1 deselected**) and a fresh
   MariaDB 11.8.10 container with PyMySQL 1.2.4 (**1 passed, 1 deselected**).
