@@ -60,6 +60,10 @@ These templates let the project replace the package's default authentication pag
 <p><a href="{% url 'core_auth:login' %}">Already have an account?</a></p>
 ```
 
+Package activation only sets Django `is_active`; it does not set a custom
+`is_email_verified` field. Consumer-owned verification and invitation policy
+must remain explicit in application code.
+
 ### templates\core_auth\password_reset_request.html
 ```html
 <h1>Reset password</h1>

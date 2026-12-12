@@ -25,12 +25,15 @@ from .config import (
 from .services import (
     activate_user,
     change_password,
+    complete_initial_password_setup,
     confirm_password_reset,
     register_user,
     request_password_reset,
 )
 from .throttling import (
     AuthenticatedRateThrottle,
+    InvitationNetworkRateThrottle,
+    InvitationSetupRateThrottle,
     LoginRateThrottle,
     PasswordResetRateThrottle,
     RegisterRateThrottle,
@@ -89,6 +92,10 @@ class PasswordResetRequestSerializer(serializers.Serializer):
 
 
 class PasswordResetConfirmSerializer(serializers.Serializer):
+    password = serializers.CharField(write_only=True)
+
+
+class InitialPasswordSetupSerializer(serializers.Serializer):
     password = serializers.CharField(write_only=True)
 
 
@@ -185,6 +192,18 @@ class RegisterAPIView(APIView):
     permission_classes = [AllowAny]
     throttle_classes = [RegisterRateThrottle]
 
+    def initial(self, request, *args, **kwargs):
+        if not core_config("CORE.AUTH_PUBLIC_REGISTRATION_ENABLED", True):
+            from rest_framework.exceptions import NotFound
+
+            raise NotFound()
+        return super().initial(request, *args, **kwargs)
+
+    def http_method_not_allowed(self, request, *args, **kwargs):
+        if not core_config("CORE.AUTH_PUBLIC_REGISTRATION_ENABLED", True):
+            return Response({"error": "not_found"}, status=404)
+        return super().http_method_not_allowed(request, *args, **kwargs)
+
     def post(self, request):
         allowed, retry_after = consume("api-register:" + ip_key(request), core_config("CORE.AUTH_REGISTER_RATE", "5/m"))
         if not allowed:
@@ -214,6 +233,53 @@ class ActivateAPIView(APIView):
         if user is None:
             return Response({"error": "invalid_or_expired_token"}, status=400)
         return Response({"message": "Account activated."})
+
+
+class InitialPasswordSetupAPIView(APIView):
+    permission_classes = [AllowAny]
+
+    def get_throttles(self):
+        if self.request.method == "GET":
+            return []
+        return [InvitationNetworkRateThrottle(), InvitationSetupRateThrottle()]
+
+    def get(self, request, uidb64, token):
+        max_age = int(core_config("CORE.AUTH_VERIFY_HOURS", 24) * 3600)
+        from .tokens import resolve_initial_password_token
+
+        if resolve_initial_password_token(uidb64, token, max_age=max_age) is None:
+            return Response({"error": "invalid_or_expired_invitation"}, status=400)
+        return Response({
+            "message": "Submit a new password to this endpoint to activate the account.",
+            "required_field": "password",
+        })
+
+    def post(self, request, uidb64, token):
+        max_age = int(core_config("CORE.AUTH_VERIFY_HOURS", 24) * 3600)
+        from .tokens import resolve_initial_password_token
+
+        if resolve_initial_password_token(uidb64, token, max_age=max_age) is None:
+            return Response({"error": "invalid_or_expired_invitation"}, status=400)
+        allowed, retry_after = consume(
+            f"initial-password:{uidb64}",
+            core_config("CORE.AUTH_PASSWORD_RESET_RATE", "5/m"),
+        )
+        if not allowed:
+            return _rate_limited_response(retry_after)
+        serializer = InitialPasswordSetupSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            user = complete_initial_password_setup(
+                request=request,
+                uidb64=uidb64,
+                token=token,
+                password=serializer.validated_data["password"],
+            )
+        except (ValueError, ValidationError):
+            user = None
+        if user is None:
+            return Response({"error": "invalid_or_expired_invitation"}, status=400)
+        return Response({"message": "Password set and account activated."})
 
 
 class PasswordResetRequestAPIView(APIView):

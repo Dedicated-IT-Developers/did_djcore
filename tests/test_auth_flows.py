@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core.cache import cache
 from django.test import Client
-from django.test import override_settings
+from django.test import RequestFactory, override_settings
 from django.urls import reverse
 from django.utils.http import urlsafe_base64_encode
 from django.utils.encoding import force_bytes
@@ -252,7 +252,13 @@ def test_documented_profile_applies_all_api_throttle_layers_to_100_users():
     assert all(response.status_code == 429 for response in register_responses[5:])
 
 
-def test_documented_identifier_profile_spans_different_client_ips():
+def test_documented_identifier_profile_spans_different_client_ips(monkeypatch):
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(
+        "did_djcore.auth.rate_limit.time",
+        SimpleNamespace(time=lambda: 2_000_000_000.0),
+    )
     user = make_user(email="documented-profile@example.com")
     responses = [
         APIClient().post(
@@ -354,7 +360,20 @@ def _distinct_users(count=100):
     ]
 
 
-def test_session_login_network_limit_covers_100_distinct_users():
+def _freeze_rate_limit_window(monkeypatch):
+    # Keep package fixed-window requests inside the same window rather than
+    # depending on the wall-clock second at which CI starts the test.
+    import time
+    from types import SimpleNamespace
+
+    now = time.time()
+    monkeypatch.setattr(
+        "did_djcore.auth.rate_limit.time", SimpleNamespace(time=lambda: now)
+    )
+
+
+def test_session_login_network_limit_covers_100_distinct_users(monkeypatch):
+    _freeze_rate_limit_window(monkeypatch)
     _distinct_users()
     responses = [
         Client().post(
@@ -368,7 +387,8 @@ def test_session_login_network_limit_covers_100_distinct_users():
     assert all(response.status_code == 429 for response in responses[10:])
 
 
-def test_session_register_network_limit_covers_100_distinct_users():
+def test_session_register_network_limit_covers_100_distinct_users(monkeypatch):
+    _freeze_rate_limit_window(monkeypatch)
     responses = [
         Client().post(
             reverse("core_auth:register"),
@@ -523,3 +543,291 @@ def test_api_role_permission_allows_admin_and_denies_regular_user():
         response = client.get("/api/auth/admin-only/")
         assert response.status_code == expected
         client.credentials()
+
+
+def test_public_registration_and_activation_resend_switches_are_independent():
+    client = Client()
+    with override_settings(
+        CORE_CONFIG={"CORE": {
+            "AUTH_PUBLIC_REGISTRATION_ENABLED": False,
+            "PUBLIC_ORIGIN": "http://testserver",
+        }}
+    ):
+        assert client.get(reverse("core_auth:register")).status_code == 404
+        assert client.post(reverse("core_auth:register"), {}).status_code == 404
+        assert client.get(reverse("core_auth:activation_resend")).status_code == 200
+        assert client.post(
+            reverse("core_auth:activation_resend"), {"email": "unknown@example.com"}
+        ).status_code == 302
+
+    with override_settings(
+        CORE_CONFIG={"CORE": {
+            "AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED": False,
+            "PUBLIC_ORIGIN": "http://testserver",
+        }}
+    ):
+        assert client.get(reverse("core_auth:register")).status_code == 200
+        assert client.get(reverse("core_auth:activation_resend")).status_code == 404
+        assert client.post(
+            reverse("core_auth:activation_resend"), {"email": "unknown@example.com"}
+        ).status_code == 404
+
+
+@pytest.mark.parametrize("method", ["get", "post", "put", "options"])
+def test_disabled_api_registration_is_hidden_for_read_and_write_methods(method):
+    with override_settings(
+        CORE_CONFIG={"CORE": {
+            "AUTH_PUBLIC_REGISTRATION_ENABLED": False,
+            "PUBLIC_ORIGIN": "http://testserver",
+        }}
+    ):
+        response = getattr(APIClient(), method)(
+            "/api/auth/register/",
+            {
+                "email": "disabled@example.com",
+                "first_name": "Disabled",
+                "last_name": "Registration",
+                "password": "A-long-test-password-123!",
+            },
+            format="json",
+        )
+    assert response.status_code == 404
+    assert not User.objects.filter(email="disabled@example.com").exists()
+
+
+def test_initial_password_invitation_activates_once_only_after_setting_password():
+    from did_djcore.auth.services import send_initial_password_setup
+    from did_djcore.models import PendingActivation
+    from django.core import mail
+
+    user = User(email="invited@example.com", first_name="Invite", last_name="Member", is_active=False)
+    user.set_unusable_password()
+    user.save()
+    request = RequestFactory().post("/admin/invite/")
+    with override_settings(
+        MAILERS={
+            "default": {
+                "BACKEND": "django.core.mail.backends.locmem.EmailBackend",
+                "OPTIONS": {},
+            }
+        }
+    ):
+        send_initial_password_setup(request=request, user=user)
+        pending = PendingActivation.objects.get(user=user)
+        assert pending.requires_password_setup is True
+        assert len(mail.outbox) == 1
+        link = next(
+            part
+            for part in mail.outbox[0].body.split()
+            if "/auth/invitation/set-password/" in part
+        )
+        path = link.removeprefix("http://testserver")
+        uidb64, token = path.strip("/").split("/")[-2:]
+        client = Client()
+        activation_uid, activation_token = make_activation_token(user)
+        invalid_activation = client.get(reverse(
+            "core_auth:activate",
+            kwargs={"uidb64": activation_uid, "token": activation_token},
+        ))
+        user.refresh_from_db()
+        assert invalid_activation.status_code == 302
+        assert user.is_active is False
+        assert user.has_usable_password() is False
+
+        setup_url = reverse(
+            "core_auth:initial_password_setup", kwargs={"uidb64": uidb64, "token": token}
+        )
+        assert client.get(setup_url).status_code == 200
+        user.refresh_from_db()
+        assert user.is_active is False
+        assert user.has_usable_password() is False
+        completed = client.post(
+            setup_url,
+            {
+                "new_password": "A-new-invited-password-456!",
+                "confirm_password": "A-new-invited-password-456!",
+            },
+        )
+        assert completed.status_code == 302
+
+    user.refresh_from_db()
+    assert user.is_active is True
+    assert user.check_password("A-new-invited-password-456!")
+    assert not PendingActivation.objects.filter(user=user).exists()
+    assert Client().get(setup_url).status_code == 400
+
+
+def test_initial_password_completion_locks_invitation_state_before_consuming(monkeypatch):
+    from did_djcore.auth import services
+    from did_djcore.auth.tokens import make_initial_password_token
+    from did_djcore.models import PendingActivation
+
+    user = User(email="locked-invite@example.com", first_name="Locked", last_name="Invite")
+    user.set_unusable_password()
+    user.save()
+    PendingActivation.objects.create(user=user, requires_password_setup=True)
+    uidb64, token = make_initial_password_token(user)
+    real_resolver = services.resolve_initial_password_token
+    lock_requests = []
+
+    def track_resolver_lock(*args, **kwargs):
+        lock_requests.append(kwargs.get("for_update", False))
+        return real_resolver(*args, **kwargs)
+
+    monkeypatch.setattr(services, "resolve_initial_password_token", track_resolver_lock)
+    completed = services.complete_initial_password_setup(
+        request=RequestFactory().post("/auth/invitation/set-password/"),
+        uidb64=uidb64,
+        token=token,
+        password="A-valid-invited-password-456!",
+    )
+
+    assert completed is not None
+    assert lock_requests == [True]
+
+
+def test_api_initial_password_invitation_uses_same_single_use_service():
+    from did_djcore.auth.services import send_initial_password_setup
+    from django.core import mail
+
+    user = User(email="api-invited@example.com", first_name="API", last_name="Invite", is_active=False)
+    user.set_unusable_password()
+    user.save()
+    with override_settings(
+        MAILERS={
+            "default": {
+                "BACKEND": "django.core.mail.backends.locmem.EmailBackend",
+                "OPTIONS": {},
+            }
+        }
+    ):
+        send_initial_password_setup(
+            request=RequestFactory().post("/admin/invite/"), user=user, api=True
+        )
+        link = next(
+            part
+            for part in mail.outbox[0].body.split()
+            if "/api/auth/invitation/set-password/" in part
+        )
+        path = link.removeprefix("http://testserver")
+        uidb64, token = path.strip("/").split("/")[-2:]
+        endpoint = f"/api/auth/invitation/set-password/{uidb64}/{token}/"
+        api_client = APIClient()
+        assert api_client.get(endpoint).status_code == 200
+        user.refresh_from_db()
+        assert user.is_active is False
+        assert user.has_usable_password() is False
+        response = api_client.post(
+            endpoint,
+            {"password": "A-new-invited-password-456!"},
+            format="json",
+        )
+        assert response.status_code == 200
+        replay = api_client.post(
+            endpoint,
+            {"password": "Another-new-password-789!"},
+            format="json",
+        )
+        assert replay.status_code == 400
+    user.refresh_from_db()
+    assert user.check_password("A-new-invited-password-456!")
+
+
+def test_initial_password_invitation_rejects_active_or_credentialed_users():
+    from did_djcore.auth.services import send_initial_password_setup
+    from did_djcore.models import PendingActivation
+
+    active_user = make_user(email="already-active@example.com")
+    with pytest.raises(ValueError, match="inactive user"):
+        send_initial_password_setup(request=RequestFactory().post("/admin/invite/"), user=active_user)
+
+    inactive_with_password = User(
+        email="credentialed@example.com",
+        first_name="Credentialed",
+        last_name="User",
+        is_active=False,
+    )
+    inactive_with_password.set_password("A-long-test-password-123!")
+    inactive_with_password.save()
+    with pytest.raises(ValueError, match="inactive user"):
+        send_initial_password_setup(
+            request=RequestFactory().post("/admin/invite/"), user=inactive_with_password
+        )
+    assert not PendingActivation.objects.filter(user=inactive_with_password).exists()
+
+
+def test_api_invitation_throttles_are_per_invitation_for_shared_ip():
+    from django.core import mail
+    from did_djcore.auth.services import send_initial_password_setup
+
+    users = []
+    with override_settings(
+        MAILERS={
+            "default": {
+                "BACKEND": "django.core.mail.backends.locmem.EmailBackend",
+                "OPTIONS": {},
+            }
+        }
+    ):
+        mail.outbox.clear()
+        for index in range(6):
+            user = User(
+                email=f"shared-invitation-{index}@example.com",
+                first_name="Shared",
+                last_name="Invitation",
+                is_active=False,
+            )
+            user.set_unusable_password()
+            user.save()
+            users.append(user)
+            send_initial_password_setup(
+                request=RequestFactory().post("/admin/invite/"), user=user, api=True
+            )
+
+        endpoints = []
+        for message in mail.outbox:
+            link = next(
+                part
+                for part in message.body.split()
+                if "/api/auth/invitation/set-password/" in part
+            )
+            endpoints.append(link.removeprefix("http://testserver"))
+        client = APIClient()
+        responses = [
+            client.post(endpoint, {"password": "A-new-invited-password-456!"}, format="json")
+            for endpoint in endpoints
+        ]
+    assert [response.status_code for response in responses] == [200] * 6
+    for user in users:
+        user.refresh_from_db()
+        assert user.is_active
+
+
+def test_hybrid_session_and_jwt_authentication_keep_csrf_and_mode_boundaries():
+    user = make_user(email="hybrid@example.com")
+    browser = Client(enforce_csrf_checks=True)
+    browser.get(reverse("core_auth:login"))
+    csrf_token = browser.cookies["csrftoken"].value
+    payload = {"email": user.email, "password": "A-long-test-password-123!"}
+
+    assert browser.post(reverse("core_auth:login"), payload).status_code == 403
+    assert browser.post(
+        reverse("core_auth:login"), payload, HTTP_X_CSRFTOKEN=csrf_token
+    ).status_code == 302
+    csrf_token = browser.cookies["csrftoken"].value
+    session_cookie = browser.cookies["sessionid"].value
+
+    session_only_api = APIClient()
+    session_only_api.cookies["sessionid"] = session_cookie
+    assert session_only_api.get("/api/auth/profile/").status_code == 401
+
+    jwt_client = APIClient()
+    jwt_login = jwt_client.post("/api/auth/login/", payload, format="json")
+    assert jwt_login.status_code == 200
+    jwt_client.credentials(HTTP_AUTHORIZATION=f"Bearer {jwt_login.data['access']}")
+    assert jwt_client.get("/api/auth/profile/").status_code == 200
+
+    assert browser.post(reverse("core_auth:logout")).status_code == 403
+    assert browser.post(
+        reverse("core_auth:logout"), HTTP_X_CSRFTOKEN=csrf_token
+    ).status_code == 302

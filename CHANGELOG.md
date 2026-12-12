@@ -1,20 +1,50 @@
 # DID-DJCore Changelog
 
-## 1.0.0 (stable release, pending review)
+## 1.1.0 (under review, unpublished)
+
+- Adds separate environment controls for public registration and activation
+  resend, preserving compatibility defaults while allowing projects to hide
+  those routes independently.
+- Adds a one-time initial-password invitation workflow for application-owned
+  user provisioning. It requires an inactive user with an unusable password,
+  keeps role/tenant/email-verification authorization in the consumer, and
+  supports session and API completion without issuing API tokens.
+- Adds a migration that preserves existing pending activation records and
+  defaults them to the existing activation flow.
+- Redacts activation, reset, and invitation URL credentials from DID-DJCore
+  audit paths; regression tests cover each route family.
+- Adds hybrid session/JWT integration guidance and aligns the installed
+  human and AI-agent manuals with the 1.1.0 implementation.
+- Current local verification: **78 passed, 8 skipped**; Ruff, Django system
+  checks, migration consistency, and `git diff --check` pass. The skips are
+  opt-in Redis, disposable database, and artifact-enabled documentation
+  checks. Fresh wheel and sdist passed `twine check`; artifact-aware docs tests
+  passed **10/10**; archive inspection found the new migration, invitation
+  templates, API/session examples, and human/AI docs. The installed wheel
+  passed `pip check`, docs discovery without Django settings, and example
+  migrations plus WSGI/ASGI imports.
+- The opt-in old-consumer upgrade test passed on PostgreSQL 16.16 with psycopg
+  3.3.9 and MariaDB 11.8.10 with PyMySQL 1.2.4. A later run with the concurrent
+  invitation assertion could not start containers because Docker returned
+  `no space left on device`. Database concurrency on those engines remains
+  unverified; mysqlclient and provider deployments are also unverified.
+- This is an unpublished review version. No 1.1.0 tag, GitHub release, merge,
+  deployment, or PyPI upload is part of this work.
+
+## 1.0.0 (stable release, published 2026-12-07)
 
 - Promotes the verified RC2 package to stable `1.0.0` without changing the
   authentication, migration, security, configuration, or hosting behavior.
 - Updates the PyPI README and packaged human/AI entry points to stable,
   version-matched documentation links.
-- Stable publication remains gated on building and inspecting fresh artifacts
-  from the final stable commit, creating `v1.0.0` at that exact commit, and
-  verifying the tag links and rendered PyPI README before publication.
-- Stable review checks pass locally: full suite **60 passed, 8 skipped**;
+- The stable tag, GitHub release, and PyPI distribution were published after
+  the final-tag and README-link checks. Historical stable review results were:
+  full suite **60 passed, 8 skipped**;
   artifact-enabled documentation checks **10 passed, 0 skipped**; Ruff,
   `twine check`, `pip check`, and `pip-audit` passed. The skips remain opt-in
   Redis/database/provider checks.
 
-## 1.0.0rc2 (release candidate, pending review)
+## 1.0.0rc2 (published release candidate)
 
 - Prepared the PyPI README and packaged entry-point documentation for the
   `v1.0.0rc2` tag; links remain version-scoped and must be checked after the
@@ -28,7 +58,7 @@
   Redis/database/provider checks.
 - No tag, GitHub release, or PyPI upload is part of this review checkpoint.
 
-## 1.0.0rc1 (release candidate)
+## 1.0.0rc1 (published release candidate)
 
 - Release-candidate version selected for the completed local upgrade and
   security verification work.
@@ -55,7 +85,11 @@
   deployments, provider Redis TLS/topology, object-storage/ACL behavior, and
   production database migration remain unverified.
 
-## Unreleased
+## Pre-release development notes (historical)
+
+These notes record verification and release planning at the time they were
+written. Stable `1.0.0` was subsequently published on 2026-12-07; current
+unpublished work is summarized under `1.1.0` above.
 
 - Fix PyPI README navigation by using absolute links anchored to the pending
   `v1.0.0rc2` documentation tag. The release process must verify that the RC2

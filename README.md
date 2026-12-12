@@ -32,9 +32,9 @@ DID-DJCore loads `.env` values without overriding variables supplied by the proc
 ## Version-matched documentation
 
 The single documentation entry point is
-[`did_djcore/guided_docs/START-HERE.md`](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.0.0/did_djcore/guided_docs/START-HERE.md).
-It links to the general, API, session, configuration, hosting, security, and
-AI-agent guides. The same `guided_docs/` directory is included in the wheel
+[`did_djcore/guided_docs/START-HERE.md`](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.1.0/did_djcore/guided_docs/START-HERE.md).
+It links to the general, API, session, hybrid, configuration, hosting,
+security, and AI-agent guides. The same `guided_docs/` directory is included in the wheel
 and source distribution. In an installed consumer, locate documentation that
 matches the installed package—not a checkout or an unversioned website—with:
 
@@ -48,12 +48,14 @@ Use `AI agent docs/AGENT-QUICK-REFERENCE.md` for agent routing and copy
 defaults and accepted environment values are authoritative only in
 `guided_docs/CONFIGURATION.md`; workflow guides contain contextual examples.
 
-Because this is the `1.0.0` README, its public documentation links are
-anchored to the `v1.0.0` tag. The release order is: finalize and review the
-commit, create the tag at that exact commit, verify each link against the tag
-and the rendered PyPI project page, then publish the GitHub release and PyPI
-distribution. Never publish while the tag or its documentation targets are
-unverified.
+The public documentation links in this `1.1.0` README are anchored to the
+future `v1.1.0` tag; that tag does not exist while this version is under
+review. The release order is: finalize and review the
+source commit, create `v1.1.0` at that exact commit, verify each versioned
+documentation link against the tag, build and inspect the distributions, and
+then verify the rendered PyPI README after upload. Publish the GitHub release
+and PyPI distribution only after the tag links resolve. Do not treat a
+successful local link check as evidence that the future tag already exists.
 
 ## Optional auth URLs
 
@@ -66,7 +68,7 @@ urlpatterns = [
 ]
 ```
 
-Enable only the routes and optional dependencies your project uses. API routes require `CORE_ENABLE_API=true` and the `[api]` extra.
+Enable only the routes and optional dependencies your project uses. API routes require `CORE_ENABLE_API=true` and the `[api]` extra. For both browser sessions and API JWTs, follow the [hybrid guide](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.1.0/did_djcore/guided_docs/README-HYBRID.md).
 
 ## Updating projects
 
@@ -81,6 +83,6 @@ Review the changelog and guided docs after upgrades, then run Django system chec
 ## License and origin
 
 DID-DJCore is derived from `django-project-core-settings` 1.0.4. See
-[NOTICE](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.0.0/NOTICE),
-[UPSTREAM_CHANGELOG.md](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.0.0/UPSTREAM_CHANGELOG.md),
-and [LICENSE](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.0.0/LICENSE).
+[NOTICE](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.1.0/NOTICE),
+[UPSTREAM_CHANGELOG.md](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.1.0/UPSTREAM_CHANGELOG.md),
+and [LICENSE](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.1.0/LICENSE).

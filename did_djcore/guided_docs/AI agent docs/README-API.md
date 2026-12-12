@@ -450,6 +450,10 @@ create `templates\core_auth\password_reset_request.html`, and `password_reset_co
 
 ### For email template:
 ### templates\core_auth\email\activation.html
+
+Package activation only sets Django `is_active`. It does not set a consumer
+field such as `is_email_verified` or enforce organization invitation policy.
+
 ```html
     <h2>Activate your account</h2>
     <p>Hello {{ user.first_name|default:user.email }},</p>

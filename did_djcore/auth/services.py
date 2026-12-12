@@ -20,7 +20,12 @@ from .config import (
     registration_roles_enabled,
     validated_registration_role,
 )
-from .tokens import make_activation_token, resolve_activation_token
+from .tokens import (
+    make_activation_token,
+    make_initial_password_token,
+    resolve_activation_token,
+    resolve_initial_password_token,
+)
 from ..models import PendingActivation
 
 
@@ -116,8 +121,12 @@ def resend_activation(*, request, email: str):
     if user.is_active:
         audit("activation_resend_active_account", request, user)
         return None
-    if not PendingActivation.objects.filter(user_id=user.pk).exists():
+    try:
+        pending = PendingActivation.objects.get(user_id=user.pk)
+    except PendingActivation.DoesNotExist:
         audit("activation_resend_ineligible_account", request, user)
+        return None
+    if pending.requires_password_setup:
         return None
     uid, token = make_activation_token(user)
     try:
@@ -179,6 +188,64 @@ def change_password(*, request, user, password):
     return user
 
 
+@transaction.atomic
+def send_initial_password_setup(*, request, user, api=False):
+    """Send a one-time password setup invitation for a consumer-created user.
+
+    The caller must create the user with an unusable password and leave the
+    account inactive. This is a trusted application integration point, not a
+    public registration endpoint.
+    """
+    user_model = get_user_model()
+    if not getattr(user, "pk", None):
+        raise ValueError("The invited user must be saved before sending an invitation.")
+    try:
+        locked_user = user_model.objects.select_for_update().get(pk=user.pk)
+    except user_model.DoesNotExist as exc:
+        raise ValueError("The invited user no longer exists.") from exc
+    if locked_user.is_active or locked_user.has_usable_password():
+        raise ValueError("Initial password setup requires an inactive user with no usable password.")
+    if not getattr(locked_user, "email", ""):
+        raise ValueError("The invited user must have an email address.")
+
+    pending, _created = PendingActivation.objects.get_or_create(user=locked_user)
+    if not pending.requires_password_setup:
+        pending.requires_password_setup = True
+        pending.save(update_fields=["requires_password_setup", "updated_at"])
+    uid, token = make_initial_password_token(locked_user)
+    send_initial_password_setup_email(request, locked_user, uid, token, api=api)
+    audit("initial_password_setup_invitation_sent", request, locked_user)
+    return locked_user
+
+
+@transaction.atomic
+def complete_initial_password_setup(*, request, uidb64: str, token: str, password: str):
+    max_age = int(core_config("CORE.AUTH_VERIFY_HOURS", 24) * 3600)
+    # Do no database reads before taking the user and invitation row locks.
+    # This matters under MySQL's default REPEATABLE READ isolation: ordinary
+    # reads made before waiting for a lock could otherwise retain a stale
+    # snapshot and allow two requests to consume one invitation.
+    user = resolve_initial_password_token(
+        uidb64, token, max_age=max_age, for_update=True
+    )
+    if user is None:
+        return None
+    try:
+        pending = PendingActivation.objects.select_for_update().get(
+            user_id=user.pk, requires_password_setup=True
+        )
+    except PendingActivation.DoesNotExist:
+        return None
+
+    validate_password(password, user)
+    user.set_password(password)
+    user.is_active = True
+    user.save(update_fields=["password", "is_active"])
+    pending.delete()
+    audit("initial_password_setup_completed", request, user)
+    return user
+
+
 def _send_html_email(*, request, user, subject, template, context):
     from django.conf import settings
     html = render_to_string(template, context)
@@ -234,4 +301,19 @@ def send_password_reset_email(request, user, uid, token):
         subject="Reset your password",
         template="core_auth/email/password_reset.html",
         context={"user": user, "reset_link": link},
+    )
+
+
+def send_initial_password_setup_email(request, user, uid, token, *, api=False):
+    if api:
+        path = reverse("core_api:initial_password_setup", kwargs={"uidb64": uid, "token": token})
+    else:
+        path = reverse("core_auth:initial_password_setup", kwargs={"uidb64": uid, "token": token})
+    link = _public_url(path)
+    _send_html_email(
+        request=request,
+        user=user,
+        subject="Set up your account password",
+        template="core_auth/email/initial_password_setup.html",
+        context={"user": user, "setup_link": link},
     )

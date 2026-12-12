@@ -14,7 +14,8 @@ python -c "from importlib.util import find_spec; from pathlib import Path; spec=
 Read that directory's `START-HERE.md`, `CONFIGURATION.md`, and
 `AI agent docs/AGENT-QUICK-REFERENCE.md`. Then choose exactly one workflow:
 
-- New project: `README.md`, then the API or session guide and its architecture.
+- New project: `README.md`, then the API, session, or hybrid guide and its
+  architecture/authentication references.
 - Existing feature: inspect the consumer first; read `WORKFLOW.md`,
   `SECURITY.md`, and the matching architecture/authentication guide.
 - Upgrade from `django-project-core-settings`: read `HOSTING.md`, the upgrade
@@ -24,7 +25,7 @@ Read that directory's `START-HERE.md`, `CONFIGURATION.md`, and
 
 - Project root: `[absolute or documented project root]`
 - Django settings module: `[module]`
-- Authentication mode: `[API/JWT or session/form]`
+- Authentication mode: `[API/JWT, session/form, or hybrid]`
 - User model and role policy: `[document them here]`
 
 ## Required rules

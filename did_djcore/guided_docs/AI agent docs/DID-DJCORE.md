@@ -67,7 +67,8 @@ The documented `CustomUser`:
 - makes email unique and indexed;
 - contains a `role` field;
 - defaults new users to `customer`;
-- starts `is_active=False` until email verification;
+- starts `is_active=False`; DID-DJCore activation sets only `is_active`, while
+  custom email-verification fields and invitation policy remain project-owned;
 - stores activation-token creation time;
 - uses a custom `UserManager`.
 

@@ -39,10 +39,13 @@ LOGOUT_REDIRECT_URL=/auth/login/
 CORE_PUBLIC_ORIGIN=http://localhost:8000
 AUTH_VERIFY_HOURS=24
 AUTH_RESET_SECONDS=3600
+AUTH_PUBLIC_REGISTRATION_ENABLED=true
+AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED=true
 PASSWORD_MIN_LENGTH=12
 AUTH_LOGIN_RATE=10/m
 AUTH_REGISTER_RATE=5/m
 AUTH_ACTIVATION_RESEND_RATE=3/h
+AUTH_INVITATION_NETWORK_RATE=100/m
 AUTH_PASSWORD_RESET_RATE=5/m
 AUTH_PASSWORD_CHANGE_RATE=5/m
 CORE_ENABLE_RATE_LIMITING=true
@@ -166,7 +169,8 @@ urlpatterns = [
 ```
 The package now serves `GET/POST /auth/login/`, `GET/POST /auth/register/`,
 `GET/POST /auth/activation/resend/`, `GET/POST /auth/password-reset/`,
-`GET/POST /auth/change-password/`, and `POST /auth/logout/`. Links in the
+`GET/POST /auth/change-password/`, `GET/POST /auth/invitation/set-password/<uid>/<token>/`,
+and `POST /auth/logout/`. Links in the
 activation and reset emails also use the included `auth/` routes and the
 configured `CORE_PUBLIC_ORIGIN`, never an arbitrary request Host header.
 
@@ -216,6 +220,16 @@ privileged role. When selection is disabled, submitted role data is ignored
 and `AUTH_DEFAULT_ROLE` is used. The package sets new users inactive, creates
 `PendingActivation`, and sends an email. The public form uses `password1` and
 `password2`; the package API instead accepts one `password` field.
+Following the package activation link sets `is_active=True` only. It does not
+set consumer-specific fields such as `is_email_verified`; keep those rules in
+the application.
+
+Set `AUTH_PUBLIC_REGISTRATION_ENABLED=false` to hide this package route with a
+404. The same switch hides the package API registration route. Set
+`AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED=false` to hide the session resend form;
+the package does not provide an API resend endpoint. Both settings default to
+`true` for compatibility. They gate only package public routes and do not
+prevent trusted application code from calling package services.
 
 For application-owned overrides, keep the shared service and CSRF protection:
 
@@ -302,6 +316,31 @@ email. For SMTP, set `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`
 `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASSWORD`,
 `DEFAULT_FROM_EMAIL`, `EMAIL_USE_TLS` or `EMAIL_USE_SSL`, and `EMAIL_TIMEOUT`.
 TLS and SSL cannot both be true; a selected SMTP backend requires a host.
+
+### Invite a pre-created user to set an initial password
+
+When the application creates an account through an invitation or an internal
+workflow, create the user as inactive with an unusable password, save it, and
+call the package's trusted service:
+
+```python
+from did_djcore.auth.services import send_initial_password_setup
+
+user = CustomUser(email=email, first_name=first_name, last_name=last_name, is_active=False)
+user.set_unusable_password()
+user.save()
+send_initial_password_setup(request=request, user=user)
+```
+
+For a pre-created account, use `send_initial_password_setup(request, user)`
+after creating an inactive user with an unusable password. The session link
+sets a password and activates the account once; it expires after
+`AUTH_VERIFY_HOURS` (24 hours). Attempts are limited per invitation by
+`AUTH_PASSWORD_RESET_RATE` and per IP by `AUTH_INVITATION_NETWORK_RATE`
+(default `100/m`). The package does not set custom fields such as
+`is_email_verified`, assign roles, or implement tenant invitation policy.
+See [README-HYBRID.md](README-HYBRID.md) for the runnable provisioning
+example and complete session/API flow.
 
 # Create sample app
 

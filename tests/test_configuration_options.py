@@ -99,3 +99,18 @@ def test_upload_session_and_legacy_hasher_settings_are_built(monkeypatch):
     assert settings["SESSION_COOKIE_AGE"] == 600
     assert settings["CSRF_COOKIE_AGE"] == 900
     assert "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher" in settings["PASSWORD_HASHERS"]
+
+
+def test_public_registration_and_activation_resend_environment_switches(monkeypatch):
+    monkeypatch.setenv("AUTH_PUBLIC_REGISTRATION_ENABLED", "false")
+    monkeypatch.setenv("AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED", "0")
+    settings = build_settings()
+    core = settings["CORE_CONFIG"]["CORE"]
+    assert core["AUTH_PUBLIC_REGISTRATION_ENABLED"] is False
+    assert core["AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED"] is False
+
+
+def test_invitation_network_budget_is_configurable(monkeypatch):
+    monkeypatch.setenv("AUTH_INVITATION_NETWORK_RATE", "120/m")
+    settings = build_settings()
+    assert settings["CORE_CONFIG"]["CORE"]["AUTH_INVITATION_NETWORK_RATE"] == "120/m"

@@ -121,6 +121,11 @@ The documented registration UI:
 
 Do not duplicate registration logic in frontend code if the package endpoint already performs the required validation.
 
+Package activation only toggles `is_active`. It does not set custom
+`is_email_verified` fields or organization policy. For an application-owned
+invite, read `../README-HYBRID.md` and call the supported initial-password
+service only after the consumer has authorized the invitation.
+
 ## CSP event handling
 
 The API sample uses:

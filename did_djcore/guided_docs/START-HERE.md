@@ -1,6 +1,6 @@
-# DID-DJCore 1.0.0: unified guide
+# DID-DJCore 1.1.0: unified guide (under review)
 
-Start with this guide for both authentication modes. The reference manuals remain available as README.md, README-API.md, and README-SESSION.md.
+Start with this guide for both authentication modes. The reference manuals remain available as README.md, README-API.md, README-SESSION.md, and README-HYBRID.md.
 
 ## Shared setup
 
@@ -18,13 +18,23 @@ Set `CORE_ENABLE_API=true`; install `[api]`, include `did_djcore.auth.api_urls` 
 
 Set `CORE_ENABLE_API=false` and include `did_djcore.auth.urls` under `auth/`. Use the supplied browser login, registration and password flows; configure role redirects and CSRF protection. See README-SESSION.md and `examples/SESSION-sample`.
 
+## Combined session and API authentication
+
+Use both URL includes when one project serves browser sessions and bearer-token API clients. Read README-HYBRID.md for the supported boundary and CSRF/JWT guidance. The package's DRF defaults use JWT authentication, not Django session cookies.
+
+## Public registration and invited accounts
+
+Public registration and the session activation-resend form are enabled by default for compatibility. `AUTH_PUBLIC_REGISTRATION_ENABLED=false` hides the package's session and API registration routes; `AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED=false` hides the session resend page. These flags do not block trusted application code from using services.
+
+For pre-created users, `did_djcore.auth.services.send_initial_password_setup()` sends a one-time password-setup invitation. The user must be inactive and have an unusable password. Completing the link sets a password and `is_active=True`; it does not set application-specific fields such as `is_email_verified`, assign roles, or apply organization policy. The consumer owns those rules. The exact session and API usage is in README-HYBRID.md.
+
 ## Run either example
 
 Copy the example to a writable directory, install the corresponding package extras, then run `python manage.py migrate`, `python manage.py createsuperuser`, and `python manage.py runserver` from that example directory. The included `.env` values are for local development only.
 
 ## Agent instructions
 
-Read `AI agent docs/INDEX.md` and this guide first. Read the appropriate API or session reference before changing authentication. Do not duplicate shared settings in consumer projects. Verify changes with migrations, system checks and application tests.
+Read `AI agent docs/INDEX.md` and this guide first. Read the appropriate API, session, or hybrid reference before changing authentication. Do not duplicate shared settings in consumer projects. Verify changes with migrations, system checks and application tests.
 
 ## Private files and hosting
 

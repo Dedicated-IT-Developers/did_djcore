@@ -15,9 +15,12 @@ installed distribution version.
 ## Build a new project
 
 Read `../README.md`, then either `../README-API.md` plus `API-ARCHITECTURE.md`
-and `AUTH-API.md`, or `../README-SESSION.md` plus
-`SESSION-ARCHITECTURE.md` and `AUTH-SESSION.md`. Finish with `SECURITY.md` and
-`../HOSTING.md` for deployment-specific work.
+and `AUTH-API.md`, `../README-SESSION.md` plus `SESSION-ARCHITECTURE.md` and
+`AUTH-SESSION.md`, or `../README-HYBRID.md` plus `AUTH-HYBRID.md`. Finish with
+`SECURITY.md` and `../HOSTING.md` for deployment-specific work.
+
+For one project using both session pages and JWT endpoints, read
+`../README-HYBRID.md`, `AUTH-HYBRID.md`, `AUTH-API.md`, and `AUTH-SESSION.md`.
 
 ## Add a feature to an existing project
 

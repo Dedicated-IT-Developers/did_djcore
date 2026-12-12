@@ -53,7 +53,10 @@ is not the current working directory.
 | `ALLOW_ROLE_ON_REGISTRATION` | `false` | boolean | Public role selection is disabled unless explicitly enabled. |
 | `ROLES_ON_REGISTRATION` | empty | comma-separated unprivileged roles | Requires matching model choices; never expose privileged roles. |
 | `AUTH_DENY_BEHAVIOR` | `redirect` | `redirect` or `forbidden` | Session denial behavior. |
-| `AUTH_VERIFY_HOURS` | `24` | positive hours | Activation token window. |
+| `AUTH_VERIFY_HOURS` | `24` | positive hours | Activation and initial-password invitation token window. |
+| `AUTH_PUBLIC_REGISTRATION_ENABLED` | `true` | boolean | Enables package session and API public registration routes; `false` returns 404. Does not disable trusted server-side service calls. |
+| `AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED` | `true` | boolean | Enables the package session activation-resend form; `false` returns 404. No package API resend route is provided. |
+| `AUTH_INVITATION_NETWORK_RATE` | `100/m` | fixed-window rate (`N/s`, `N/m`, `N/h`, `N/d`) | Session initial-password setup budget shared by one client IP. The API additionally applies `API_PUBLIC_RATE` by IP. |
 | `AUTH_RESET_SECONDS` | `3600` | positive seconds | Password-reset token window. |
 | `PASSWORD_MIN_LENGTH` | `12` | positive integer | Consumer password minimum. |
 | `JWT_ACCESS_MINUTES`, `JWT_REFRESH_DAYS`, `JWT_ALGORITHM` | `15`, `1`, `HS256` | positive values / supported algorithm | JWT lifetimes and signing algorithm. |
@@ -80,6 +83,7 @@ AUTH_REGISTER_IDENTIFIER_RATE=5/h
 AUTH_PASSWORD_RESET_RATE=5/m
 AUTH_PASSWORD_CHANGE_RATE=5/m
 AUTH_ACTIVATION_RESEND_RATE=3/h
+AUTH_INVITATION_NETWORK_RATE=100/m
 
 API_PUBLIC_RATE=100/min
 API_AUTHENTICATED_RATE=1000/min
@@ -93,7 +97,14 @@ registration network budgets are shared by users behind one source IP. The
 identifier budgets apply to a normalized email across IPs, limiting repeated
 password-guessing attempts even when the source changes. API login and
 registration also pass through DRF's `API_*_RATE` throttles; configure both
-layers together.
+layers together. Password-reset requests are keyed by normalized email. Initial
+password setup uses the same `AUTH_PASSWORD_RESET_RATE` budget per signed
+invitation; its API endpoint also applies the DRF `API_RESET_RATE` per
+invitation. Initial-password setup also has a `100/m` default per-IP session
+budget and the API uses `API_PUBLIC_RATE` (default `100/min`) per IP. The
+per-invitation budgets let different invited users complete setup behind the
+same network up to the configured network budget. Tune both budgets to the
+expected traffic and rate-limit capacity of the deployment.
 
 ## Secure production starting profile
 

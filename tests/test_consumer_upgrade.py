@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import json
 import shutil
 import subprocess
 import sys
@@ -72,11 +73,16 @@ def test_consumer_project_upgrades_from_old_package_and_preserves_auth(tmp_path)
             "-c",
             (
                 "import django; django.setup(); "
-                "from users.models import CustomUser; "
+                "import json; from users.models import CustomUser; "
+                "from did_djcore.models import PendingActivation; "
                 "user = CustomUser.objects.create_user(email='upgrade@example.com', "
                 "password='A-long-test-password-123!', first_name='Upgrade', "
                 "last_name='User', is_active=True); "
-                "print(user.password)"
+                "pending_user = CustomUser.objects.create_user(email='pending@example.com', "
+                "password='A-long-test-password-456!', first_name='Pending', "
+                "last_name='User', is_active=False); "
+                "PendingActivation.objects.create(user=pending_user); "
+                "print(json.dumps({'password': user.password, 'pending_password': pending_user.password}))"
             ),
         ],
         cwd=consumer_root,
@@ -86,7 +92,7 @@ def test_consumer_project_upgrades_from_old_package_and_preserves_auth(tmp_path)
         check=False,
     )
     assert create_user.returncode == 0, create_user.stdout + create_user.stderr
-    old_password_hash = create_user.stdout.strip().splitlines()[-1]
+    old_user_state = json.loads(create_user.stdout.strip().splitlines()[-1])
 
     current_environment = _consumer_environment(repository, consumer_root, database)
     upgraded = _run_consumer(consumer_root, current_environment, "migrate", "--noinput")
@@ -102,14 +108,21 @@ def test_consumer_project_upgrades_from_old_package_and_preserves_auth(tmp_path)
                 "from django.db import connection; "
                 "from django.db.migrations.recorder import MigrationRecorder; "
                 "from django.test import Client; "
+                "from did_djcore.models import PendingActivation; "
                 "user = get_user_model().objects.get(email='upgrade@example.com'); "
                 "assert user.password == "
-                + repr(old_password_hash)
+                + repr(old_user_state["password"])
                 + "; assert user.check_password('A-long-test-password-123!'); "
+                "pending_user = get_user_model().objects.get(email='pending@example.com'); "
+                "assert pending_user.password == "
+                + repr(old_user_state["pending_password"])
+                + "; assert pending_user.check_password('A-long-test-password-456!'); "
+                "pending_activation = PendingActivation.objects.get(user=pending_user); "
+                "assert pending_activation.requires_password_setup is False; "
                 "assert authenticate(email=user.email, password='A-long-test-password-123!'); "
                 "tables = connection.introspection.table_names(); "
                 "assert 'django_project_core_settings_apikey' in tables; "
-                "assert ('django_project_core_settings', '0002_apikey') in "
+                "assert ('django_project_core_settings', '0003_pendingactivation_requires_password_setup') in "
                 "MigrationRecorder(connection).applied_migrations(); "
                 "response = Client().post('/api/auth/login/', "
                 "data=json.dumps({'email': user.email, 'password': 'A-long-test-password-123!'}), "

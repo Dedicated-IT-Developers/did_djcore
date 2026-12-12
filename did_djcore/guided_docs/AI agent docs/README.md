@@ -120,7 +120,7 @@ class CustomUser(AbstractUser):
         db_index=True,
     )
     is_staff = models.BooleanField(default=False)
-    is_active = models.BooleanField(default=False)  # Will be False until email verified
+    is_active = models.BooleanField(default=False)  # Consumer policy; package activation sets only is_active
     date_joined = models.DateTimeField(default=timezone.now)
     activation_token_created = models.DateTimeField(
         _('activation token created'),

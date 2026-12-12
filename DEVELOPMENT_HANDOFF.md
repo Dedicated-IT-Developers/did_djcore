@@ -1,11 +1,78 @@
 # DID-DJCore upgrade checkpoint
 
-Status: `1.0.0` prepared for review; stable tag, GitHub release, and PyPI upload are not yet performed.
-Do not treat the current work branch as a new published release.
+Status: stable `1.0.0` was published on 2026-12-07. The current `work` branch
+proposes package version `1.1.0` for review; it has not been tagged, released,
+merged, deployed, or uploaded to PyPI. The current status and verification
+supersede older release-planning notes below.
 
 Requirement-by-requirement status is maintained in
 `DEVELOPMENT_CHECKLIST.md`; this file records the detailed evidence and
 checkpoint history.
+
+## Current 1.1.0 review checkpoint (2026-12-12)
+
+- Starting commit: stable source `8a91c057dc4cb47434ec66d3a0e28d455f47723b`.
+- Branch: `work`; PR #1 was confirmed open and draft, based on `main`. Its
+  remote head was the stable source commit before this checkpoint.
+- Published stable metadata was verified from GitHub: `v1.0.0` is a stable
+  release published 2026-12-07 with the wheel and sdist uploaded. This corrects
+  older sections below that describe the stable release as pending.
+- Proposed 1.1.0 changes add independent public registration and activation
+  resend controls, purpose-separated one-time initial-password invitations
+  for session/API workflows, a backward-compatible migration field, audit URL
+  token redaction, and hybrid authentication documentation.
+- Existing password activation behavior remains intact. Migration
+  `0003_pendingactivation_requires_password_setup` adds a boolean with default
+  `False`, preserving old pending rows as normal activation records and
+  preserving user password hashes and the legacy app/migration label.
+- `send_initial_password_setup()` is a trusted integration point: the
+  consumer must authorize the invite and own duplicate-account, tenant, role,
+  and custom email-verification policy. It accepts only a persisted inactive
+  user with an unusable password. The API completion endpoint does not issue
+  JWTs; users sign in separately. A successful invitation is single-use.
+- Invitation completion verifies the signed purpose/expiry and then locks the
+  user and pending-invitation rows before changing credentials or consuming
+  state. This avoids checking a stale pre-lock snapshot under repeatable-read
+  isolation. SQLite regression coverage verifies that the service requests
+  row locking, but concurrent behavior on PostgreSQL/MySQL has not been run
+  for this 1.1.0 migration.
+- Package audit events now redact uid/token path segments for activation,
+  password reset, and invitation routes. Consumer web-server, reverse-proxy,
+  CDN, analytics, and mail-link-scanner logs are external boundaries and have
+  not been tested here.
+- Verification so far: `pytest -q -rs` **78 passed, 8 skipped**; Ruff passed;
+  Django system check reported no issues; `makemigrations --check --dry-run`
+  reported no changes. Skips in the unconfigured full run: four opt-in Redis
+  tests, two disposable database tests, and two artifact-enabled docs tests.
+- The artifact-enabled documentation suite passed **10 tests, 0 skipped** on
+  fresh review distributions. The 1.1.0 wheel installed in a new venv;
+  `pip check`, version-matched human/AI documentation discovery without
+  importing `did_djcore` or Django settings, and API/session example checks,
+  migrations, WSGI and ASGI imports passed. Exact artifact hashes and final
+  commit are added after the last rebuild/checkpoint.
+- The opt-in old-consumer upgrade test passed against a fresh PostgreSQL
+  16.16 container with psycopg 3.3.9 (**1 passed, 1 deselected**) and a fresh
+  MariaDB 11.8.10 container with PyMySQL 1.2.4 (**1 passed, 1 deselected**).
+  Each used a randomly generated test-only credential, a `localhost` mapped
+  port, a newly created labeled container, and a unique generated test database;
+  the test database was verified dropped and only the newly created container
+  was removed. The upgraded consumer preserved the old password hash and
+  pending activation record, applied migration `0003`, and authenticated by
+  API login. This verifies migration/data/auth behavior, not simultaneous
+  invitation completion.
+- After adding a real database concurrency assertion to the opt-in test, a
+  fresh rerun could not start either service: Docker reported `no space left
+  on device` while creating an image filesystem directory. No unrelated images
+  or volumes were pruned. Therefore concurrent invitation completion on
+  PostgreSQL/MySQL remains unverified; the new test is preserved for a machine
+  with available Docker storage. A first MariaDB readiness probe without its
+  password timed out; the corrected run above passed, and all temporary
+  containers/databases were removed.
+- Provider deployment, provider Redis TLS/topology, mysqlclient production
+  connectivity, cPanel runtime, WebSockets, and production database migration
+  remain unverified. No external consumer or production database was contacted.
+- The 1.0.0 release remains published and unchanged. This checkpoint does not
+  create a 1.1.0 tag/release, merge PR #1, deploy, or publish to PyPI.
 
 ## Current verification (2026-12-03)
 

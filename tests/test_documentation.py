@@ -5,6 +5,7 @@ import re
 import subprocess
 import sys
 import tarfile
+import tomllib
 import zipfile
 from pathlib import Path
 
@@ -20,9 +21,11 @@ REQUIRED_DOCS = {
     "README.md",
     "README-API.md",
     "README-SESSION.md",
+    "README-HYBRID.md",
     "CONFIGURATION.md",
     "HOSTING.md",
     "AI agent docs/AGENT-QUICK-REFERENCE.md",
+    "AI agent docs/AUTH-HYBRID.md",
     "AGENTS.md",
     "AI agent docs/AI-AGENT-PROMPTS.txt",
 }
@@ -47,12 +50,23 @@ def test_internal_documentation_links_and_required_files_exist():
 def test_pypi_readme_links_are_absolute_and_release_scoped():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     links = re.findall(r"\[[^\]]+\]\(([^)]+)\)", readme)
-    expected_prefix = "https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.0.0/"
+    expected_prefix = "https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.1.0/"
     assert links
     assert all(link.startswith(expected_prefix) for link in links)
     assert f"{expected_prefix}did_djcore/guided_docs/START-HERE.md" in links
+    assert f"{expected_prefix}did_djcore/guided_docs/README-HYBRID.md" in links
     assert f"{expected_prefix}LICENSE" in links
-    assert "anchored to the `v1.0.0` tag" in readme
+    assert "anchored to the\nfuture `v1.1.0` tag" in readme
+
+
+def test_package_version_matches_human_and_agent_entry_points():
+    metadata = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    start = (DOCS / "START-HERE.md").read_text(encoding="utf-8")
+    agent_index = (DOCS / "AI agent docs" / "INDEX.md").read_text(encoding="utf-8")
+    version = metadata["project"]["version"]
+    assert version == "1.1.0"
+    assert f"DID-DJCore {version}" in start
+    assert f"Package version is {version}" in agent_index
 
 
 def test_legacy_agent_paths_are_not_current_references():
@@ -77,9 +91,11 @@ def test_agent_quick_reference_uses_packaged_relative_paths():
         "../README.md",
         "../README-API.md",
         "../README-SESSION.md",
+        "../README-HYBRID.md",
         "../HOSTING.md",
         "API-ARCHITECTURE.md",
         "AUTH-API.md",
+        "AUTH-HYBRID.md",
         "SESSION-ARCHITECTURE.md",
         "AUTH-SESSION.md",
         "SECURITY.md",
@@ -102,12 +118,15 @@ def test_configuration_reference_covers_effective_defaults():
     for key in (
         "AUTH_LOGIN_RATE", "AUTH_REGISTER_RATE", "API_LOGIN_RATE",
         "API_REGISTER_RATE", "REDIS_URL", "REDIS_KEY_PREFIX",
+        "AUTH_PUBLIC_REGISTRATION_ENABLED", "AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED",
         "SESSION_COOKIE_AGE", "CSRF_COOKIE_AGE", "MAX_UPLOAD_FIELDS",
         "MAX_UPLOAD_FILES", "PERMISSIONS_POLICY", "PRIVATE_RESPONSE_CACHE_CONTROL",
     ):
         assert key in reference
-        if key in core:
+        if key in core and not isinstance(core[key], bool):
             assert str(core[key]) in reference
+    assert "`AUTH_PUBLIC_REGISTRATION_ENABLED` | `true`" in reference
+    assert "`AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED` | `true`" in reference
 
 
 def test_dotenv_is_found_from_outside_project_root(tmp_path):

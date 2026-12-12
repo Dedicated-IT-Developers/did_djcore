@@ -1,6 +1,7 @@
 # DID-DJCore upgrade checklist
 
-Stable release target: `1.0.0`.
+Published stable version: `1.0.0` (`v1.0.0`, released 2026-12-07).
+Current branch review version: `1.1.0` (unpublished; no tag or release).
 
 This checklist reconciles the approved upgrade work with the current source
 and `DEVELOPMENT_HANDOFF.md`. “Implemented and tested” means there is local
@@ -14,7 +15,13 @@ they make the remaining boundary clearer.
 
 | Requirement | Status | Evidence and remaining boundary |
 | --- | --- | --- |
+| Current 1.1.0 package and release state | Implemented and tested locally; unpublished | `pyproject.toml` and packaged entry points identify `1.1.0`; this branch is under review. No 1.1.0 tag, GitHub release, merge, deployment, or PyPI upload has occurred. |
+| Independent public registration and activation-resend controls | Implemented and tested | `AUTH_PUBLIC_REGISTRATION_ENABLED` gates session and API registration; `AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED` gates the browser resend route. Both default to `true` for compatibility; tests check disabled routes and environment parsing. |
+| Application-owned initial-password invitation | Implemented and tested locally; database/provider concurrency verification pending | `send_initial_password_setup()` requires a saved, inactive user with an unusable password. Session/API invitation completion is purpose-separated, expires, validates passwords, locks user and pending-invitation rows, activates once, and rejects replay. Tests cover invalid states, cross-purpose tokens, valid flows, row-lock requests, and same-network API completions. A real concurrent-consumption assertion is preserved in the opt-in database test but could not run due Docker storage exhaustion. Custom role, tenant, duplicate-invite, and email-verification policies remain the consumer's responsibility. |
+| Authentication URL secrets in package audit records | Implemented and tested | `did_djcore/auth/audit.py` redacts uid/token segments for activation, reset, and invitation route families; `tests/test_audit.py` checks the path and emitted records. Proxy, web-server, and external access-log handling remains deployment-specific. |
+| Session/JWT hybrid workflow guidance | Implemented and documentation-checked | `README-HYBRID.md` and `AI agent docs/AUTH-HYBRID.md` describe the package's JWT-only API, session CSRF boundary, route controls, and project-owned authorization. Installed-wheel/example verification is recorded in the current handoff. |
 | Preserve package rename and original Django app/migration label | Implemented and tested | `did_djcore/migrations/`; `tests/test_consumer_upgrade.py` migrates a disposable old-package consumer and checks migration records. |
+| 1.1.0 migration on disposable PostgreSQL/MariaDB | Implemented and tested | The old consumer upgrade test passed on PostgreSQL 16.16/psycopg 3.3.9 and MariaDB 11.8.10/PyMySQL 1.2.4; it preserved the old hash and pending activation data and applied migration `0003`. A later run including concurrency assertions was blocked before container startup by Docker `no space left on device`; invitation concurrency remains unverified on these engines. |
 | Upgrade legacy consumer data, passwords, and auth behavior | Implemented and tested locally; production database migration remains unverified | Disposable old `origin/main` API sample upgrade verifies password hash, authentication, package table, and API login. Fresh PostgreSQL 16.16 and MariaDB 11.8.10 containers passed the opt-in consumer-upgrade test with unique database creation/cleanup, localhost-only URLs, explicit acknowledgement, and labeled-container verification. |
 | `DATABASE_URL` precedence and connection options | Implemented and tested locally; production mysqlclient/provider compatibility pending | `settings/builder.py` parses SQLite/PostgreSQL/MySQL URLs; explicit `DB_*` values override URL components; PostgreSQL `sslmode`, MySQL CA/cert/key/charset, and connect timeout are mapped. Disposable PostgreSQL 16.16 with psycopg 3.3.9 and MariaDB 11.8.10 with PyMySQL shim exercised the paths. `mysqlclient` could not build because native development libraries were unavailable. |
 | Replace deprecated email settings with `MAILERS` | Implemented and tested | `did_djcore/settings/builder.py`, mailer regression test, and `tests/test_hosting_config.py`; no deprecation warnings in the local suite. |

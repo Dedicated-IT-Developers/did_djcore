@@ -285,8 +285,8 @@ def test_old_consumer_upgrades_on_disposable_server_database(tmp_path, kind, url
                     "assert authenticate(email=u.email, password='A-long-test-password-123!'); "
                     "assert connection.introspection.table_names(); "
                     "assert 'django_project_core_settings_apikey' in connection.introspection.table_names(); "
-                    "assert ('django_project_core_settings', '0002_apikey') in MigrationRecorder(connection).applied_migrations(); "
-                    "assert PendingActivation.objects.filter(user_id=u.pk).exists(); "
+                    "assert ('django_project_core_settings', '0003_pendingactivation_requires_password_setup') in MigrationRecorder(connection).applied_migrations(); "
+                    "assert PendingActivation.objects.get(user_id=u.pk).requires_password_setup is False; "
                     "r=Client().post('/api/auth/login/', data=json.dumps({'email':u.email,'password':'A-long-test-password-123!'}), content_type='application/json'); "
                     "assert r.status_code == 200, r.content; assert 'access' in r.json()"
                 ),
@@ -298,5 +298,62 @@ def test_old_consumer_upgrades_on_disposable_server_database(tmp_path, kind, url
             check=False,
         )
         assert verified.returncode == 0, verified.stdout + verified.stderr
+
+        # Exercise the one-time invitation state under real row-locking
+        # database semantics: two workers race to consume the same link.
+        concurrent = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                """
+import django
+django.setup()
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+from django.contrib.auth import get_user_model
+from django.db import close_old_connections
+from django.test import RequestFactory
+from did_djcore.auth.services import complete_initial_password_setup
+from did_djcore.auth.tokens import make_initial_password_token
+from did_djcore.models import PendingActivation
+
+user = get_user_model().objects.create_user(
+    email='db-invitation-race@example.com', password=None,
+    first_name='Concurrent', last_name='Invite', is_active=False,
+)
+user.set_unusable_password()
+user.save(update_fields=['password'])
+PendingActivation.objects.create(user=user, requires_password_setup=True)
+uidb64, token = make_initial_password_token(user)
+barrier = Barrier(2)
+
+def complete_once(_):
+    close_old_connections()
+    try:
+        barrier.wait(timeout=15)
+        return complete_initial_password_setup(
+            request=RequestFactory().post('/auth/invitation/set-password/'),
+            uidb64=uidb64, token=token,
+            password='A-valid-invited-password-456!',
+        ) is not None
+    finally:
+        close_old_connections()
+
+with ThreadPoolExecutor(max_workers=2) as pool:
+    outcomes = list(pool.map(complete_once, range(2)))
+assert outcomes.count(True) == 1, outcomes
+user.refresh_from_db()
+assert user.is_active and user.has_usable_password()
+assert not PendingActivation.objects.filter(user=user).exists()
+print('one-time invitation concurrency passed:', outcomes)
+""",
+            ],
+            cwd=consumer_root,
+            env=current_environment,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert concurrent.returncode == 0, concurrent.stdout + concurrent.stderr
     finally:
         _drop_database(kind, admin_url, database)
