@@ -15,19 +15,35 @@
   audit paths; regression tests cover each route family.
 - Adds hybrid session/JWT integration guidance and aligns the installed
   human and AI-agent manuals with the 1.1.0 implementation.
-- Current local verification: **78 passed, 8 skipped**; Ruff, Django system
-  checks, migration consistency, and `git diff --check` pass. The skips are
-  opt-in Redis, disposable database, and artifact-enabled documentation
-  checks. Fresh wheel and sdist passed `twine check`; artifact-aware docs tests
-  passed **10/10**; archive inspection found the new migration, invitation
-  templates, API/session examples, and human/AI docs. The installed wheel
-  passed `pip check`, docs discovery without Django settings, and example
-  migrations plus WSGI/ASGI imports.
-- The opt-in old-consumer upgrade test passed on PostgreSQL 16.16 with psycopg
-  3.3.9 and MariaDB 11.8.10 with PyMySQL 1.2.4. A later run with the concurrent
-  invitation assertion could not start containers because Docker returned
-  `no space left on device`. Database concurrency on those engines remains
-  unverified; mysqlclient and provider deployments are also unverified.
+- Clarifies that public registration controls gate both package session/API
+  registration, while activation-resend control applies only to the package
+  session form. API/hybrid consumers must provide their own resend route,
+  network and normalized-identifier budgets, shared cache policy, and neutral
+  account-independent response.
+- Extends the opt-in concurrent invitation integration check to verify the
+  single successful result, user/password state, consumed invitation, and
+  exactly one corresponding success audit event.
+- Local suite: **79 passed, 8 skipped**; Ruff, Django checks, migration
+  consistency, and `git diff --check` passed. The skips were four opt-in Redis
+  tests, two disposable-database tests, and two artifact-aware documentation
+  tests. With the candidate wheel/sdist supplied, documentation checks passed
+  **11/11**. Both artifacts passed `twine check --strict`; installed-wheel
+  `pip check` reported no broken requirements. The wheel and sdist contain
+  migration `0003`, auth templates/static files, API/session examples, and
+  version-matched human/AI docs; archive inspection found no bytecode, cache,
+  or SQLite artifacts. Installed examples passed checks, migrations, and
+  WSGI/ASGI imports.
+- The earlier old-consumer upgrade test passed on PostgreSQL 16.16 with
+  psycopg 3.3.9 and MariaDB 11.8.10 with PyMySQL. During this review Docker
+  could not create the PostgreSQL container because its VFS ran out of space
+  during root filesystem creation; MariaDB was not attempted on that rerun.
+  Concurrent user/invitation/audit consistency on those engines remains
+  unverified. An isolated Redis 7.4.12 run passed all 4 Redis tests. A full
+  Redis-enabled suite attempt was blocked by `ENOSPC` while pytest created
+  temporary directories (80 passed, 1 skipped, 6 setup errors); the ordinary
+  full suite passed 79 with 8 opt-in skips.
+- mysqlclient production connectivity and all real provider deployment,
+  proxy, storage ACL, and production Redis behavior remain unverified.
 - This is an unpublished review version. No 1.1.0 tag, GitHub release, merge,
   deployment, or PyPI upload is part of this work.
 

@@ -55,7 +55,7 @@ is not the current working directory.
 | `AUTH_DENY_BEHAVIOR` | `redirect` | `redirect` or `forbidden` | Session denial behavior. |
 | `AUTH_VERIFY_HOURS` | `24` | positive hours | Activation and initial-password invitation token window. |
 | `AUTH_PUBLIC_REGISTRATION_ENABLED` | `true` | boolean | Enables package session and API public registration routes; `false` returns 404. Does not disable trusted server-side service calls. |
-| `AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED` | `true` | boolean | Enables the package session activation-resend form; `false` returns 404. No package API resend route is provided. |
+| `AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED` | `true` | boolean | Enables only the package session activation-resend form; `false` returns 404 there. It does not gate application-defined endpoints. No package API resend route is provided; API/hybrid consumers must implement and secure their own endpoint. |
 | `AUTH_INVITATION_NETWORK_RATE` | `100/m` | fixed-window rate (`N/s`, `N/m`, `N/h`, `N/d`) | Session initial-password setup budget shared by one client IP. The API additionally applies `API_PUBLIC_RATE` by IP. |
 | `AUTH_RESET_SECONDS` | `3600` | positive seconds | Password-reset token window. |
 | `PASSWORD_MIN_LENGTH` | `12` | positive integer | Consumer password minimum. |

@@ -40,7 +40,7 @@ checkpoint history.
   password reset, and invitation routes. Consumer web-server, reverse-proxy,
   CDN, analytics, and mail-link-scanner logs are external boundaries and have
   not been tested here.
-- Verification so far: `pytest -q -rs` **78 passed, 8 skipped**; Ruff passed;
+- Verification on this review: `pytest -q -rs` **79 passed, 8 skipped**; Ruff passed;
   Django system check reported no issues; `makemigrations --check --dry-run`
   reported no changes. Skips in the unconfigured full run: four opt-in Redis
   tests, two disposable database tests, and two artifact-enabled docs tests.
@@ -76,14 +76,48 @@ checkpoint history.
   pending activation record, applied migration `0003`, and authenticated by
   API login. This verifies migration/data/auth behavior, not simultaneous
   invitation completion.
-- After adding a real database concurrency assertion to the opt-in test, a
-  fresh rerun could not start either service: Docker reported `no space left
-  on device` while creating an image filesystem directory. No unrelated images
-  or volumes were pruned. Therefore concurrent invitation completion on
-  PostgreSQL/MySQL remains unverified; the new test is preserved for a machine
-  with available Docker storage. A first MariaDB readiness probe without its
-  password timed out; the corrected run above passed, and all temporary
-  containers/databases were removed.
+- The opt-in concurrent invitation test now captures `core.security` audit
+  records and asserts one successful completion, an active user with the
+  submitted usable password, no pending invitation row, and exactly one
+  `initial_password_setup_completed` audit record for that user.
+- Current disposable database rerun: Docker could not create the PostgreSQL
+  container, returning `mkdir
+  /home/dockerd/.local/share/docker/vfs/dir/c92d05491a5bd4094c2b7f18bef7b7de18f120ce5799334349eab0422fa24972-init/usr/share/locale/zh_TW:
+  no space left on device`. PostgreSQL and MariaDB concurrency tests were not
+  run; MariaDB was not attempted after the PostgreSQL creation failure. The
+  host overlay was 7.9 GB total and 99% used with about 83 MB free after
+  cleanup. The previous migration/data/auth runs on PostgreSQL 16.16 and
+  MariaDB 11.8.10 remain valid historical evidence, but do not verify this
+  new concurrency assertion.
+- Cleanup was limited to three unused anonymous volumes created by this task
+  (`0a493c0253ee99981575372245bdf901e9bf302b8581987f6fda358800093739`,
+  `7c792ac85ec7d61d73f4a0211e7d1d38afa2a4ebcd3c9c5bb7b3fe4d2fe1938c`,
+  `79b3bfbddc5ad4825543296b9a966755437543f222bf04cacf847df5e458d927`),
+  after confirming they had no container references. Docker volume count went
+  from 31 to 28; the three existing images were preserved. The task-created
+  clean-wheel venv and the current failed run's pytest temp directory were
+  also removed. No production or unrelated database resources were used.
+- Redis verification for this review: isolated `redis:7-alpine`, server
+  `7.4.12`, bound to `127.0.0.1` with a test-only password and no persistent
+  volume; `tests/test_redis_auth_flows.py` plus
+  `tests/test_redis_integration.py`: **4 passed**. Container removed.
+  Re-running the full suite with Redis enabled reached **80 passed, 1
+  skipped, 6 setup errors** because pytest exhausted the filesystem while
+  creating temporary directories. The ordinary full suite without Redis
+  passed **79 tests with 8 opt-in skips**.
+- Package controls are explicitly documented: disabling
+  `AUTH_PUBLIC_REGISTRATION_ENABLED` hides package session and API
+  registration routes. `AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED` gates only
+  the package session/browser resend form; the package has no API resend
+  route, and the setting does not gate application-defined API routes. API
+  and hybrid consumers must supply their route and policy, including network
+  and normalized-email budgets, shared Redis in multi-worker deployments, and
+  neutral responses that do not disclose account eligibility. `CONFIGURATION.md`,
+  `README-HYBRID.md`, `README-API.md`, and `AI agent docs/AUTH-HYBRID.md` now
+  say this directly; regression checks cover the documentation.
+- Final build from the reviewed commit, package installation, and artifact
+  hashes are recorded below once the current source/report changes are
+  committed and built.
 - Provider deployment, provider Redis TLS/topology, mysqlclient production
   connectivity, cPanel runtime, WebSockets, and production database migration
   remain unverified. No external consumer or production database was contacted.

@@ -69,6 +69,17 @@ does not ship an API resend route. Both settings gate public package routes,
 not trusted calls from application code. The full limits and security
 tradeoffs are in [CONFIGURATION.md](CONFIGURATION.md).
 
+The resend control is session-only: changing
+`AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED` has no effect on an
+application-defined API route. An API or hybrid consumer that needs resend
+must add and secure its own endpoint. Apply both an IP/network budget and a
+shared normalized-email budget (using the configured shared Redis cache in a
+multi-process deployment), and return the same neutral response for eligible
+and ineligible addresses. Keep the email normalization, cooldown and abuse
+policy appropriate to the application. The detailed example in
+[README-API.md](README-API.md#activation-resend-after-registration) shows how
+to call the package service; it remains application-owned routing and policy.
+
 ## Invite a provisioned user to set an initial password
 
 An application can pre-create a user for an invitation, staff approval, or

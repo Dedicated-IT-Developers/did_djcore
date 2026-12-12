@@ -309,6 +309,7 @@ def test_old_consumer_upgrades_on_disposable_server_database(tmp_path, kind, url
 import django
 django.setup()
 from concurrent.futures import ThreadPoolExecutor
+import logging
 from threading import Barrier
 from django.contrib.auth import get_user_model
 from django.db import close_old_connections
@@ -316,6 +317,15 @@ from django.test import RequestFactory
 from did_djcore.auth.services import complete_initial_password_setup
 from did_djcore.auth.tokens import make_initial_password_token
 from did_djcore.models import PendingActivation
+
+audit_records = []
+class CaptureAudit(logging.Handler):
+    def emit(self, record):
+        audit_records.append(getattr(record, 'audit', {}))
+
+audit_logger = logging.getLogger('core.security')
+audit_logger.addHandler(CaptureAudit())
+audit_logger.setLevel(logging.INFO)
 
 user = get_user_model().objects.create_user(
     email='db-invitation-race@example.com', password=None,
@@ -344,8 +354,16 @@ with ThreadPoolExecutor(max_workers=2) as pool:
 assert outcomes.count(True) == 1, outcomes
 user.refresh_from_db()
 assert user.is_active and user.has_usable_password()
+assert user.check_password('A-valid-invited-password-456!')
 assert not PendingActivation.objects.filter(user=user).exists()
+success_events = [
+    event for event in audit_records
+    if event.get('event') == 'initial_password_setup_completed'
+]
+assert len(success_events) == 1, audit_records
+assert success_events[0].get('user_id') == user.pk, success_events
 print('one-time invitation concurrency passed:', outcomes)
+print('user, invitation, password, and audit state are consistent')
 """,
             ],
             cwd=consumer_root,

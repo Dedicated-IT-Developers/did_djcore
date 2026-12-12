@@ -24,6 +24,14 @@ defaults to `true` and gates only the session resend form. Neither route flag
 prevents trusted application calls to services. Read `CONFIGURATION.md` for
 the accepted boolean values and rate limits.
 
+There is no package API activation-resend endpoint. The resend flag does not
+gate consumer-defined API routes. If an API or hybrid project needs resend,
+the consumer must add an endpoint, enforce both network and normalized-email
+budgets (shared Redis for multiple workers), and return the same neutral
+response for eligible and ineligible accounts. Use the application-owned
+example in `../README-API.md` as a reference; preserve the consumer's
+normalization, cooldown, and abuse rules.
+
 For an application-owned invite, create and save an inactive user with an
 unusable password, then use `send_initial_password_setup(request, user)` for
 the session form or `send_initial_password_setup(request, user, api=True)`

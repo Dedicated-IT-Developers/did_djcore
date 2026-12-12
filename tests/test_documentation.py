@@ -112,6 +112,19 @@ def test_hosting_documents_redis_and_channels_dependency_boundaries():
     assert "ASGI server" in hosting
 
 
+def test_activation_resend_scope_is_explicit_for_session_api_and_hybrid():
+    configuration = (DOCS / "CONFIGURATION.md").read_text(encoding="utf-8")
+    hybrid = (DOCS / "README-HYBRID.md").read_text(encoding="utf-8")
+    agent_hybrid = (DOCS / "AI agent docs" / "AUTH-HYBRID.md").read_text(
+        encoding="utf-8"
+    )
+    assert "only the package session activation-resend form" in configuration
+    assert "no effect on an" in hybrid and "application-defined API route" in hybrid
+    assert "normalized-email budget" in hybrid
+    assert "There is no package API activation-resend endpoint" in agent_hybrid
+    assert "network and normalized-email" in agent_hybrid
+
+
 def test_configuration_reference_covers_effective_defaults():
     reference = (DOCS / "CONFIGURATION.md").read_text(encoding="utf-8")
     core = copy_defaults()["CORE"]

@@ -16,13 +16,13 @@ they make the remaining boundary clearer.
 | Requirement | Status | Evidence and remaining boundary |
 | --- | --- | --- |
 | Current 1.1.0 package and release state | Implemented and tested locally; unpublished | `pyproject.toml` and packaged entry points identify `1.1.0`; this branch is under review. No 1.1.0 tag, GitHub release, merge, deployment, or PyPI upload has occurred. |
-| 1.1.0 review artifacts and installed contents | Implemented and tested locally; not published | Built from `38f1b04f71d585569c69ad4b14169eccde7a44de`; wheel 185,047 bytes, SHA-256 `492362c20bcc586be9d67f08217f01597356a5d16aba227892b3375d6b1d9f39`; sdist 165,794 bytes, SHA-256 `a6ffbf354afafbfd04cfb3888c1ac982a08828f8d975d5b128a82015ba48690e`. `twine check`, 10 artifact docs tests, wheel `pip check`, doc discovery, and installed example checks passed. |
-| Independent public registration and activation-resend controls | Implemented and tested | `AUTH_PUBLIC_REGISTRATION_ENABLED` gates session and API registration; `AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED` gates the browser resend route. Both default to `true` for compatibility; tests check disabled routes and environment parsing. |
-| Application-owned initial-password invitation | Implemented and tested locally; database/provider concurrency verification pending | `send_initial_password_setup()` requires a saved, inactive user with an unusable password. Session/API invitation completion is purpose-separated, expires, validates passwords, locks user and pending-invitation rows, activates once, and rejects replay. Tests cover invalid states, cross-purpose tokens, valid flows, row-lock requests, and same-network API completions. A real concurrent-consumption assertion is preserved in the opt-in database test but could not run due Docker storage exhaustion. Custom role, tenant, duplicate-invite, and email-verification policies remain the consumer's responsibility. |
+| 1.1.0 review artifacts and installed contents | Previous build verified; refreshed build pending | The earlier build from `38f1b04f71d585569c69ad4b14169eccde7a44de` passed `twine check`, 10 artifact docs tests, wheel `pip check`, documentation discovery, and installed example checks. This review adds packaged human/AI documentation and test changes; its final-commit wheel/sdist rebuild and hashes are recorded below after completion. |
+| Independent public registration and activation-resend controls | Implemented, tested, and scope documented | `AUTH_PUBLIC_REGISTRATION_ENABLED` gates package session and API registration. `AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED` gates only the package browser/session resend form and does not affect consumer-defined API routes. API/hybrid consumers must implement their own endpoint, apply network plus normalized-identifier limits (shared Redis for multiple workers), and return a neutral response. `README-HYBRID.md`, `README-API.md`, `AI agent docs/AUTH-HYBRID.md`, and the authoritative configuration table describe these boundaries. |
+| Application-owned initial-password invitation | Implemented and tested locally; database/provider concurrency verification pending | `send_initial_password_setup()` requires a saved, inactive user with an unusable password. Session/API invitation completion is purpose-separated, expires, validates passwords, locks user and pending-invitation rows, activates once, and rejects replay. The opt-in PostgreSQL/MariaDB test now asserts exactly one concurrent success, active user and expected password, consumed invitation row, and exactly one success audit event for that user. Those concurrent database assertions could not run because Docker could not create a database container under `no space left on device`. Custom role, tenant, duplicate-invite, and email-verification policies remain the consumer's responsibility. |
 | Authentication URL secrets in package audit records | Implemented and tested | `did_djcore/auth/audit.py` redacts uid/token segments for activation, reset, and invitation route families; `tests/test_audit.py` checks the path and emitted records. Proxy, web-server, and external access-log handling remains deployment-specific. |
 | Session/JWT hybrid workflow guidance | Implemented and documentation-checked | `README-HYBRID.md` and `AI agent docs/AUTH-HYBRID.md` describe the package's JWT-only API, session CSRF boundary, route controls, and project-owned authorization. Installed-wheel/example verification is recorded in the current handoff. |
 | Preserve package rename and original Django app/migration label | Implemented and tested | `did_djcore/migrations/`; `tests/test_consumer_upgrade.py` migrates a disposable old-package consumer and checks migration records. |
-| 1.1.0 migration on disposable PostgreSQL/MariaDB | Implemented and tested | The old consumer upgrade test passed on PostgreSQL 16.16/psycopg 3.3.9 and MariaDB 11.8.10/PyMySQL 1.2.4; it preserved the old hash and pending activation data and applied migration `0003`. A later run including concurrency assertions was blocked before container startup by Docker `no space left on device`; invitation concurrency remains unverified on these engines. |
+| 1.1.0 migration on disposable PostgreSQL/MariaDB | Migration tested previously; new concurrency test not fully verified | The old consumer upgrade test previously passed on PostgreSQL 16.16/psycopg 3.3.9 and MariaDB 11.8.10/PyMySQL, preserving the old hash/pending activation data and applying migration `0003`. The current rerun failed before PostgreSQL container startup at Docker VFS rootfs creation (`.../usr/share/locale/zh_TW: no space left on device`); MariaDB was not attempted afterward. The new audit-state concurrency assertions remain unexecuted on both engines. |
 | Upgrade legacy consumer data, passwords, and auth behavior | Implemented and tested locally; production database migration remains unverified | Disposable old `origin/main` API sample upgrade verifies password hash, authentication, package table, and API login. Fresh PostgreSQL 16.16 and MariaDB 11.8.10 containers passed the opt-in consumer-upgrade test with unique database creation/cleanup, localhost-only URLs, explicit acknowledgement, and labeled-container verification. |
 | `DATABASE_URL` precedence and connection options | Implemented and tested locally; production mysqlclient/provider compatibility pending | `settings/builder.py` parses SQLite/PostgreSQL/MySQL URLs; explicit `DB_*` values override URL components; PostgreSQL `sslmode`, MySQL CA/cert/key/charset, and connect timeout are mapped. Disposable PostgreSQL 16.16 with psycopg 3.3.9 and MariaDB 11.8.10 with PyMySQL shim exercised the paths. `mysqlclient` could not build because native development libraries were unavailable. |
 | Replace deprecated email settings with `MAILERS` | Implemented and tested | `did_djcore/settings/builder.py`, mailer regression test, and `tests/test_hosting_config.py`; no deprecation warnings in the local suite. |
@@ -32,7 +32,7 @@ they make the remaining boundary clearer.
 | Account-enumeration resistance | Implemented and tested | Generic inactive/invalid login responses and neutral registration/reset/activation behavior are tested and documented in the AI security guide. |
 | Restrictive default rate profile | Implemented and tested | 100 distinct same-IP attempts reach 429 at `10/m`, `5/m`, `10/min`, and `5/min`; identifier budgets remain `20/m` and `5/h`. |
 | Optional 100-user classroom/shared-network profile | Implemented and tested locally | `CONFIGURATION.md`, hosting guide, env example, and `test_classroom_profile...`; 100 valid session/API logins and registrations succeed with all applicable package/DRF layers. Not a provider capacity guarantee. |
-| Cross-IP identifier limits and Redis concurrency/outage behavior | Implemented and tested | Local-memory and isolated Redis 7 tests cover same normalized identifier across IPs, Unicode case-folded identifiers, atomic buckets, and fail-open/fail-closed policy. Provider Redis TLS/topology/auth remains unverified. |
+| Cross-IP identifier limits and Redis concurrency/outage behavior | Implemented and locally tested; provider behavior unverified | Local-memory tests and this review's isolated Redis server `7.4.12` run cover normalized identifiers across IPs, atomic bucket concurrency, and fail-open/fail-closed behavior. The four opt-in Redis tests passed. Provider Redis TLS/topology/authentication, hosting configuration, and production behavior remain unverified. |
 | Redis key prefixes, socket timeouts, health checks, and configuration | Implemented and unit-tested; provider behavior pending | `_cache()` maps `REDIS_KEY_PREFIX`, connect/read timeouts, and health-check interval into django-redis options; isolated Redis tests verify operation, not provider topology/TLS. |
 | DRF/package throttle configuration overrides | Implemented and tested | `SafeRateThrottle.get_rate()` reads current DRF settings; classroom test proved the effective runtime profile rather than an import-time default. |
 | Trusted proxy WSGI/ASGI handling | Implemented and tested locally | `tests/test_http.py` covers trusted peers, chains, malformed headers, and untrusted peers. Provider load balancer/header sanitization remains unverified. |
@@ -56,14 +56,42 @@ they make the remaining boundary clearer.
 | I See Queue consumer pilot compatibility | Consumer evidence positive; provider/runtime boundaries unverified | User-reported pilot: 93 tests passed and 5 skipped with Daphne excluded; SQLite migrations and legacy app label/migration graph passed; no confirmed package defect. MySQL/MariaDB, Redis, WebSockets, cPanel runtime, and Daphne/asyncio behavior remain unverified; the Windows Daphne hang reproduced with both old and new package environments. |
 | Redis cache versus Channels layer guidance | Implemented and documented | `HOSTING.md` now states `[redis]` supplies `django-redis` for Django cache/limiters, while Channels consumers must separately install/configure `channels` and `channels-redis`; they are not substitutes. |
 
-Current verification after disposable-test safeguard changes (`b33c613`):
+Current verification on branch `work` (reviewed source base `bd4b1be`,
+2026-12-12):
 
-- Isolated Redis `redis:7-alpine`, Redis server `7.4.12`: **57 passed, 2 skipped**.
-- The skips are the opt-in PostgreSQL and MySQL/MariaDB migration tests when
-  no disposable service is supplied to the ordinary full-suite invocation;
-  both were run separately below against fresh labeled containers.
-- Wheel/sdist build and isolated wheel install passed; required packaged docs,
-  examples, and `auth/api_keys.py` were present.
+- Full local SQLite/default-backend suite: **79 passed, 8 skipped**. The skips
+  are four opt-in Redis cases, two opt-in disposable-database cases, and two
+  artifact-aware documentation cases.
+- Isolated Redis 7.4.12 container bound to `127.0.0.1`, with test-only
+  credentials and no persistent volume: Redis integration/auth tests **4
+  passed**. The container was removed. A separate full-suite run with Redis
+  reached **80 passed, 1 skipped, 6 setup errors** because pytest could not
+  create temporary directories after the filesystem filled (`ENOSPC`); this
+  was an environment setup failure, not an assertion failure.
+- Ruff, Django system checks, `makemigrations --check --dry-run`, and
+  `git diff --check` passed. Documentation and disposable-test selection after
+  the scope/audit assertions changed: **9 passed, 4 skipped** (the four skips
+  were opt-in external DB and artifact checks).
+- The three unused anonymous PostgreSQL/MariaDB test volumes created by this
+  task were removed by ID after confirming no containers referenced them;
+  they reclaimed about 360 MB. Other 28 volumes and all three pre-existing
+  images were left untouched. The task-created isolated wheel-test venv and
+  the failed run's `/tmp/pytest-of-agent/pytest-100` directory were also
+  removed as reproducible temporary data.
+- PostgreSQL rerun could not create its labeled disposable container. Docker
+  returned `mkdir .../vfs/dir/c92d05491a5bd4094c2b7f18bef7b7de18f120ce5799334349eab0422fa24972-init/usr/share/locale/zh_TW:
+  no space left on device`. The affected workspace overlay is 7.9 GB total;
+  after cleanup it remained 99% used with about 83 MB free. No database
+  container started, and MariaDB was not attempted. No unrelated database,
+  volume, image, or user file was removed.
+- The concurrency integration test now verifies one successful completion,
+  the expected usable password and active user, deletion of the invitation,
+  and one success audit event associated with that user. These database
+  assertions remain unverified until a disposable PostgreSQL and MariaDB
+  environment with enough Docker storage is available.
+- Production Redis, provider deployments, proxy/header sanitization, storage
+  ACLs, mysqlclient production connectivity, and production database
+  migrations remain unverified. No production endpoint was contacted.
 | Real provider deployment and existing production DB migration | Still unverified | No cPanel/Render/Windows/IIS deployment or production database was contacted. |
 | Disposable MySQL/PostgreSQL migration | Implemented and tested locally; production migration unverified | Fresh labeled `postgres:16` (16.16) and `mariadb:11` (11.8.10) containers passed the opt-in migration tests. No production or existing database was contacted. |
 
