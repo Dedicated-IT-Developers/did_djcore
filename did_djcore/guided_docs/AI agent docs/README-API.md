@@ -2,6 +2,9 @@
 
 This guide contains the **API-based authentication implementation** for `did-djcore`. It assumes the general Django project setup in `README.md` has already been completed.
 
+> **Configuration authority:** Read [../CONFIGURATION.md](../CONFIGURATION.md)
+> for defaults and the combined package/DRF rate-limit profile.
+
 
 > **Flow:** General setup → API URL configuration → authentication UI → CSP events → registration → password/reset templates → authenticated profile → role portal → security/rate limiting → production environment → permissions.
 
@@ -447,6 +450,10 @@ create `templates\core_auth\password_reset_request.html`, and `password_reset_co
 
 ### For email template:
 ### templates\core_auth\email\activation.html
+
+Package activation only sets Django `is_active`. It does not set a consumer
+field such as `is_email_verified` or enforce organization invitation policy.
+
 ```html
     <h2>Activate your account</h2>
     <p>Hello {{ user.first_name|default:user.email }},</p>

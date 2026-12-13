@@ -89,6 +89,11 @@ The documented browser flow is:
 6. Frontend selects a route based on the user's role.
 7. User enters the role-specific portal.
 
+Invalid credentials and inactive accounts return the same generic login error;
+do not add a frontend distinction that would disclose whether an email is
+registered. Registration and password-reset success responses are also
+intentionally neutral.
+
 Role routes documented in the API sample include:
 
 ```text
@@ -115,6 +120,11 @@ The documented registration UI:
 8. tells the user to check email after successful registration.
 
 Do not duplicate registration logic in frontend code if the package endpoint already performs the required validation.
+
+Package activation only toggles `is_active`. It does not set custom
+`is_email_verified` fields or organization policy. For an application-owned
+invite, read `../README-HYBRID.md` and call the supported initial-password
+service only after the consumer has authorized the invitation.
 
 ## CSP event handling
 

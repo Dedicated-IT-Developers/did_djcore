@@ -11,6 +11,7 @@ class PendingActivation(models.Model):
         on_delete=models.CASCADE,
         related_name="core_pending_activation",
     )
+    requires_password_setup = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

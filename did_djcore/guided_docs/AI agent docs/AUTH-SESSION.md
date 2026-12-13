@@ -65,7 +65,16 @@ The registration page uses a normal Django POST form and includes:
 
 The documented behavior sends a verification email after registration.
 
+The package's activation endpoint only sets Django `is_active`; it does not
+set custom fields such as `is_email_verified`. Keep custom email-verification,
+invitation, tenant, and role rules in the consumer. For pre-created users,
+follow the version-matched `../README-HYBRID.md` invitation example.
+
 Do not bypass account activation requirements in application code.
+
+The login page intentionally uses the same invalid-credentials message for
+wrong passwords and inactive accounts. Keep registration, reset, and
+activation-resend responses neutral to avoid account enumeration.
 
 ## Role redirects
 

@@ -8,6 +8,40 @@ import ipaddress
 from .config.origins import normalize_origin
 
 
+class SecurityHeadersMiddleware:
+    """Emit configurable browser policy headers on every response."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        policy = getattr(settings, "CORE_PERMISSIONS_POLICY", "")
+        if policy:
+            response["Permissions-Policy"] = policy
+        return response
+
+
+def mark_private_response(response):
+    """Apply configured no-cache semantics to an authorized private response."""
+    value = getattr(settings, "CORE_PRIVATE_RESPONSE_CACHE_CONTROL", "private, no-store")
+    normalized = str(value).lower()
+    directives = {part.strip().split("=", 1)[0].strip() for part in normalized.split(",")}
+    if (
+        not value
+        or any(char in str(value) for char in "\r\n")
+        or {"public", "s-maxage"} & directives
+        or not {"private", "no-store", "no-cache"} & directives
+    ):
+        raise ValueError(
+            "CORE_PRIVATE_RESPONSE_CACHE_CONTROL must be a single-line private/no-cache value."
+        )
+    response["Cache-Control"] = str(value)
+    response["Pragma"] = "no-cache"
+    patch_vary_headers(response, ["Authorization", "Cookie"])
+    return response
+
+
 class CORSMiddleware:
     """Small, allow-list-only CORS middleware.
 

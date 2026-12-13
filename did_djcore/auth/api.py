@@ -25,12 +25,15 @@ from .config import (
 from .services import (
     activate_user,
     change_password,
+    complete_initial_password_setup,
     confirm_password_reset,
     register_user,
     request_password_reset,
 )
 from .throttling import (
     AuthenticatedRateThrottle,
+    InvitationNetworkRateThrottle,
+    InvitationSetupRateThrottle,
     LoginRateThrottle,
     PasswordResetRateThrottle,
     RegisterRateThrottle,
@@ -39,6 +42,14 @@ from .permissions import role_permission
 from .api_keys import APIKeyScopePermission
 from .rate_limit import consume, ip_key
 from .config import core_config
+
+
+def _rate_limited_response(retry_after):
+    return Response(
+        {"error": "rate_limited"},
+        status=429,
+        headers={"Retry-After": str(retry_after)},
+    )
 
 
 def api_exception_handler(exc, context):
@@ -84,6 +95,10 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
     password = serializers.CharField(write_only=True)
 
 
+class InitialPasswordSetupSerializer(serializers.Serializer):
+    password = serializers.CharField(write_only=True)
+
+
 class ChangePasswordSerializer(serializers.Serializer):
     current_password = serializers.CharField(write_only=True)
     new_password = serializers.CharField(write_only=True)
@@ -120,10 +135,12 @@ class LoginAPIView(APIView):
     throttle_classes = [LoginRateThrottle]
 
     def post(self, request):
-        if not consume("api-login:" + ip_key(request), core_config("CORE.AUTH_LOGIN_RATE", "1200/m"))[0]:
-            return Response({"error": "rate_limited"}, status=429)
-        if not consume("api-login-email:" + str(request.data.get("email", "")).strip().casefold()[:254], core_config("CORE.AUTH_LOGIN_IDENTIFIER_RATE", "20/m"))[0]:
-            return Response({"error": "rate_limited"}, status=429)
+        allowed, retry_after = consume("api-login:" + ip_key(request), core_config("CORE.AUTH_LOGIN_RATE", "10/m"))
+        if not allowed:
+            return _rate_limited_response(retry_after)
+        allowed, retry_after = consume("api-login-email:" + str(request.data.get("email", "")).strip().casefold()[:254], core_config("CORE.AUTH_LOGIN_IDENTIFIER_RATE", "20/m"))
+        if not allowed:
+            return _rate_limited_response(retry_after)
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -138,7 +155,8 @@ class LoginAPIView(APIView):
             return Response({"error": "invalid_credentials"}, status=status.HTTP_401_UNAUTHORIZED)
 
         if not user.is_active:
-            return Response({"error": "inactive_account"}, status=status.HTTP_403_FORBIDDEN)
+            audit("api_login_failure", request, extra={"email": serializer.validated_data["email"]})
+            return Response({"error": "invalid_credentials"}, status=status.HTTP_401_UNAUTHORIZED)
 
         refresh = RefreshToken.for_user(user)
         refresh["user_id"] = str(user.pk)
@@ -174,11 +192,25 @@ class RegisterAPIView(APIView):
     permission_classes = [AllowAny]
     throttle_classes = [RegisterRateThrottle]
 
+    def initial(self, request, *args, **kwargs):
+        if not core_config("CORE.AUTH_PUBLIC_REGISTRATION_ENABLED", True):
+            from rest_framework.exceptions import NotFound
+
+            raise NotFound()
+        return super().initial(request, *args, **kwargs)
+
+    def http_method_not_allowed(self, request, *args, **kwargs):
+        if not core_config("CORE.AUTH_PUBLIC_REGISTRATION_ENABLED", True):
+            return Response({"error": "not_found"}, status=404)
+        return super().http_method_not_allowed(request, *args, **kwargs)
+
     def post(self, request):
-        if not consume("api-register:" + ip_key(request), core_config("CORE.AUTH_REGISTER_RATE", "300/m"))[0]:
-            return Response({"error": "rate_limited"}, status=429)
-        if not consume("api-register-email:" + str(request.data.get("email", "")).strip().casefold()[:254], core_config("CORE.AUTH_REGISTER_IDENTIFIER_RATE", "5/h"))[0]:
-            return Response({"error": "rate_limited"}, status=429)
+        allowed, retry_after = consume("api-register:" + ip_key(request), core_config("CORE.AUTH_REGISTER_RATE", "5/m"))
+        if not allowed:
+            return _rate_limited_response(retry_after)
+        allowed, retry_after = consume("api-register-email:" + str(request.data.get("email", "")).strip().casefold()[:254], core_config("CORE.AUTH_REGISTER_IDENTIFIER_RATE", "5/h"))
+        if not allowed:
+            return _rate_limited_response(retry_after)
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
@@ -203,13 +235,61 @@ class ActivateAPIView(APIView):
         return Response({"message": "Account activated."})
 
 
+class InitialPasswordSetupAPIView(APIView):
+    permission_classes = [AllowAny]
+
+    def get_throttles(self):
+        if self.request.method == "GET":
+            return []
+        return [InvitationNetworkRateThrottle(), InvitationSetupRateThrottle()]
+
+    def get(self, request, uidb64, token):
+        max_age = int(core_config("CORE.AUTH_VERIFY_HOURS", 24) * 3600)
+        from .tokens import resolve_initial_password_token
+
+        if resolve_initial_password_token(uidb64, token, max_age=max_age) is None:
+            return Response({"error": "invalid_or_expired_invitation"}, status=400)
+        return Response({
+            "message": "Submit a new password to this endpoint to activate the account.",
+            "required_field": "password",
+        })
+
+    def post(self, request, uidb64, token):
+        max_age = int(core_config("CORE.AUTH_VERIFY_HOURS", 24) * 3600)
+        from .tokens import resolve_initial_password_token
+
+        if resolve_initial_password_token(uidb64, token, max_age=max_age) is None:
+            return Response({"error": "invalid_or_expired_invitation"}, status=400)
+        allowed, retry_after = consume(
+            f"initial-password:{uidb64}",
+            core_config("CORE.AUTH_PASSWORD_RESET_RATE", "5/m"),
+        )
+        if not allowed:
+            return _rate_limited_response(retry_after)
+        serializer = InitialPasswordSetupSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            user = complete_initial_password_setup(
+                request=request,
+                uidb64=uidb64,
+                token=token,
+                password=serializer.validated_data["password"],
+            )
+        except (ValueError, ValidationError):
+            user = None
+        if user is None:
+            return Response({"error": "invalid_or_expired_invitation"}, status=400)
+        return Response({"message": "Password set and account activated."})
+
+
 class PasswordResetRequestAPIView(APIView):
     permission_classes = [AllowAny]
     throttle_classes = [PasswordResetRateThrottle]
 
     def post(self, request):
-        if not consume(f"email:{request.data.get('email', '').strip().lower()}", core_config("CORE.AUTH_PASSWORD_RESET_RATE", "5/m"))[0]:
-            return Response({"error": "rate_limited"}, status=429)
+        allowed, retry_after = consume(f"email:{request.data.get('email', '').strip().casefold()[:254]}", core_config("CORE.AUTH_PASSWORD_RESET_RATE", "5/m"))
+        if not allowed:
+            return _rate_limited_response(retry_after)
         serializer = PasswordResetRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         request_password_reset(request=request, email=serializer.validated_data["email"])
@@ -244,8 +324,9 @@ class ChangePasswordAPIView(APIView):
     throttle_classes = [AuthenticatedRateThrottle]
 
     def post(self, request):
-        if not consume(f"user:{request.user.pk}", core_config("CORE.AUTH_PASSWORD_CHANGE_RATE", "5/m"))[0]:
-            return Response({"error": "rate_limited"}, status=429)
+        allowed, retry_after = consume(f"user:{request.user.pk}", core_config("CORE.AUTH_PASSWORD_CHANGE_RATE", "5/m"))
+        if not allowed:
+            return _rate_limited_response(retry_after)
         serializer = ChangePasswordSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         if not request.user.check_password(serializer.validated_data["current_password"]):

@@ -1,6 +1,6 @@
 from did_djcore import *  # noqa: F403
 
-INSTALLED_APPS += [
+INSTALLED_APPS += [  # noqa: F405
     "users",
 ]
 
@@ -9,4 +9,4 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 STATIC_URL = "static/"
-STATICFILES_DIRS = [BASE_DIR / "static"]
+STATICFILES_DIRS = [BASE_DIR / "static"]  # noqa: F405

@@ -1,10 +1,16 @@
 import hashlib
 import json
 import logging
+import re
 
 security_logger = logging.getLogger("core.security")
 app_logger = logging.getLogger("core.app")
 SENSITIVE_FIELDS = {"authorization", "cookie", "password", "secret", "token", "refresh"}
+TOKEN_PATH = re.compile(
+    r"(?P<prefix>/(?:activate|password-reset-confirm|invitation/set-password)/)"
+    r"[^/]+/[^/]+(?P<slash>/?)$",
+    re.IGNORECASE,
+)
 
 
 class JSONAuditFormatter(logging.Formatter):
@@ -38,12 +44,21 @@ def _safe_extra(extra):
     return safe
 
 
+def _safe_path(path):
+    if path is None:
+        return None
+    return TOKEN_PATH.sub(
+        r"\g<prefix>[REDACTED]/[REDACTED]\g<slash>",
+        str(path),
+    )
+
+
 def audit(event: str, request=None, user=None, *, level="info", extra=None):
     payload = {
         "event": event,
         "ip": client_ip(request),
         "user_id": getattr(user, "pk", None) if user else None,
-        "path": getattr(request, "path", None),
+        "path": _safe_path(getattr(request, "path", None)),
         "method": getattr(request, "method", None),
         "request_id": getattr(request, "headers", {}).get("X-Request-ID") if request else None,
     }

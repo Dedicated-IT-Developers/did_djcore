@@ -92,6 +92,12 @@ class SetNewPasswordForm(forms.Form):
         return cleaned
 
 
+class InitialPasswordSetupForm(SetNewPasswordForm):
+    def __init__(self, user, *args, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
+
 class ChangePasswordForm(forms.Form):
     current_password = forms.CharField(
         label=_("Current password"),

@@ -2,6 +2,9 @@
 
 This guide contains the **API-based authentication implementation** for `did-djcore`. It assumes the general Django project setup in `README.md` has already been completed.
 
+> **Configuration authority:** [CONFIGURATION.md](CONFIGURATION.md) defines
+> the package defaults and combined package/DRF rate-limit profile.
+
 Browser examples below illustrate the API exchange. Their `sessionStorage`
 demo remains readable by injected scripts; a production browser should use a
 backend-for-frontend or the package's CSRF-protected session flow where
@@ -38,6 +41,7 @@ ROLES_ON_REGISTRATION=customer,applicant
 CORE_PUBLIC_ORIGIN=http://localhost:8000
 AUTH_VERIFY_HOURS=24
 AUTH_RESET_SECONDS=3600
+AUTH_PUBLIC_REGISTRATION_ENABLED=true
 PASSWORD_MIN_LENGTH=12
 CORE_ENABLE_API=true
 CORE_ENABLE_API_KEYS=false
@@ -200,6 +204,10 @@ urlpatterns = [
 ## Login page
 
 The login page collects credentials and sends them to the API. The access and refresh tokens are then used by the authenticated browser flow.
+
+The API returns the same `invalid_credentials` response for wrong passwords
+and inactive accounts. Keep client-side error handling generic; distinguishing
+inactive users would disclose account existence.
 
 ### templates\users\login.html
 
@@ -374,6 +382,12 @@ An unlisted role such as `admin` returns HTTP 400
 disabled, omit `role`; a forged role is ignored and `AUTH_DEFAULT_ROLE` is
 assigned. Password validation occurs on the server; do not rely on the HTML
 minimum alone.
+
+`AUTH_PUBLIC_REGISTRATION_ENABLED=false` makes this API endpoint and the
+package session registration view return 404. It defaults to `true` for
+compatibility and does not disable trusted service calls from consumer code.
+`AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED` applies only to the package's browser
+resend form because no API resend endpoint is included.
 
 ### templates\users\register.html
 
@@ -696,7 +710,9 @@ Its email points to `/auth/activate/<uidb64>/<token>/` on
 `GET /api/auth/activate/<uidb64>/<token>/`: a valid token returns HTTP 200
 `{"message":"Account activated."}`, and an expired/invalid token returns
 HTTP 400 `{"error":"invalid_or_expired_token"}`. Check database `is_active`
-to verify activation, not only the redirect.
+to verify activation, not only the redirect. Package activation sets only
+`is_active`; it does not set a consumer field such as `is_email_verified`,
+assign a role, or enforce organization invitation policy.
 
 The package's resend route is a **browser form**, `GET/POST
 /auth/activation/resend/`, with CSRF protection. Its POST body is form data
@@ -751,6 +767,21 @@ regardless of account eligibility. The application-owned endpoint above also
 returns 400 `{"error":"validation_error"}` for malformed email and 429
 `{"error":"rate_limited"}` when limited. Keep this neutral response if you
 customize the view; never expose whether an address exists or log token URLs.
+
+### Inviting a pre-created API user to set a password
+
+For an application-owned invitation, create an inactive user with an unusable
+password and call `send_initial_password_setup(request, user, api=True)`.
+The email links to `GET/POST /api/auth/invitation/set-password/<uid>/<token>/`.
+GET confirms the capability link; POST JSON `{"password":"..."}` validates
+the password, sets it, activates the account, and consumes the invitation. A
+replay or expired link returns HTTP 400. The link age is `AUTH_VERIFY_HOURS`
+(24 hours by default). This trusted service does not set custom verification
+fields, choose roles, or enforce tenant policy. See
+[README-HYBRID.md](README-HYBRID.md) for the complete provisioning example,
+including the session-form option. API setup attempts are limited per
+invitation by DRF's `API_RESET_RATE` and per source IP by `API_PUBLIC_RATE`;
+configure both for legitimate shared-network use.
 
 ## Profile Page (Authenticated)
 

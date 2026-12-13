@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+from functools import wraps
+
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.http import HttpResponseNotFound
 from django.views.decorators.http import require_http_methods, require_POST
 from django.shortcuts import redirect, render
 
@@ -10,16 +14,18 @@ from .config import core_config, role_of, role_redirects
 from .forms import (
     ActivationResendForm,
     ChangePasswordForm,
+    InitialPasswordSetupForm,
     LoginForm,
     PasswordResetRequestForm,
     RegistrationForm,
     SetNewPasswordForm,
 )
-from .rate_limit import email_key, ip_key, rate_limit
+from .rate_limit import consume, email_key, ip_key, rate_limit
 from .services import (
     activate_user,
     authenticate_user,
     change_password,
+    complete_initial_password_setup,
     confirm_password_reset,
     register_user,
     request_password_reset,
@@ -28,7 +34,7 @@ from .services import (
 from .config import registration_role_field, registration_roles_enabled
 
 
-@rate_limit(ip_key, lambda request: core_config("CORE.AUTH_LOGIN_RATE", "1200/m"), methods=["POST"])
+@rate_limit(ip_key, lambda request: core_config("CORE.AUTH_LOGIN_RATE", "10/m"), methods=["POST"])
 @rate_limit(email_key("email"), lambda request: core_config("CORE.AUTH_LOGIN_IDENTIFIER_RATE", "20/m"), methods=["POST"])
 def login_view(request):
     if request.user.is_authenticated:
@@ -40,7 +46,9 @@ def login_view(request):
         if user is None:
             messages.error(request, "Invalid email or password.")
         elif not user.is_active:
-            messages.warning(request, "Please verify your email before signing in.")
+            # Keep login responses neutral so an attacker cannot enumerate
+            # registered-but-inactive accounts.
+            messages.error(request, "Invalid email or password.")
         else:
             login(request, user)
             role = role_of(user)
@@ -50,7 +58,21 @@ def login_view(request):
     return render(request, "core_auth/login.html", {"form": form})
 
 
-@rate_limit(ip_key, lambda request: core_config("CORE.AUTH_REGISTER_RATE", "300/m"), methods=["POST"])
+def _public_auth_route(setting_name):
+    def decorate(view):
+        @wraps(view)
+        def wrapped(request, *args, **kwargs):
+            if not core_config(f"CORE.{setting_name}", True):
+                return HttpResponseNotFound()
+            return view(request, *args, **kwargs)
+
+        return wrapped
+
+    return decorate
+
+
+@_public_auth_route("AUTH_PUBLIC_REGISTRATION_ENABLED")
+@rate_limit(ip_key, lambda request: core_config("CORE.AUTH_REGISTER_RATE", "5/m"), methods=["POST"])
 @rate_limit(email_key("email"), lambda request: core_config("CORE.AUTH_REGISTER_IDENTIFIER_RATE", "5/h"), methods=["POST"])
 def register_view(request):
     form = RegistrationForm(request.POST or None)
@@ -82,6 +104,7 @@ def verification_sent_view(request):
     return render(request, "core_auth/verification_sent.html")
 
 
+@_public_auth_route("AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED")
 @require_http_methods(["GET", "POST"])
 @rate_limit(
     email_key("email"),
@@ -108,6 +131,66 @@ def activate_view(request, uidb64, token):
     else:
         messages.success(request, "Your account is active. You may now sign in.")
     return redirect("core_auth:login")
+
+
+def initial_password_setup_view(request, uidb64, token):
+    from .tokens import resolve_initial_password_token
+
+    max_age = int(core_config("CORE.AUTH_VERIFY_HOURS", 24) * 3600)
+    user = resolve_initial_password_token(uidb64, token, max_age=max_age)
+    if user is None:
+        return render(
+            request,
+            "core_auth/initial_password_setup.html",
+            {"form": InitialPasswordSetupForm(None)},
+            status=400,
+        )
+
+    if request.method == "POST":
+        network_allowed, network_retry_after = consume(
+            f"initial-password-network:{ip_key(request)}",
+            core_config("CORE.AUTH_INVITATION_NETWORK_RATE", "100/m"),
+        )
+        if not network_allowed:
+            response = render(
+                request,
+                "core_auth/errors/429.html",
+                {"retry_after": network_retry_after},
+                status=429,
+            )
+            response["Retry-After"] = str(network_retry_after)
+            return response
+        allowed, retry_after = consume(
+            f"initial-password:{uidb64}",
+            core_config("CORE.AUTH_PASSWORD_RESET_RATE", "5/m"),
+        )
+        if not allowed:
+            response = render(
+                request,
+                "core_auth/errors/429.html",
+                {"retry_after": retry_after},
+                status=429,
+            )
+            response["Retry-After"] = str(retry_after)
+            return response
+
+    form = InitialPasswordSetupForm(user, request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            completed = complete_initial_password_setup(
+                request=request,
+                uidb64=uidb64,
+                token=token,
+                password=form.cleaned_data["new_password"],
+            )
+        except (ValueError, ValidationError):
+            completed = None
+        if completed is None:
+            form.add_error(None, "This invitation is invalid or has already been used.")
+            return render(request, "core_auth/initial_password_setup.html", {"form": form}, status=400)
+        messages.success(request, "Your password is set. You may now sign in.")
+        return redirect("core_auth:login")
+    return render(request, "core_auth/initial_password_setup.html", {"form": form})
 
 
 @rate_limit(

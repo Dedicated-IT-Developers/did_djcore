@@ -127,5 +127,5 @@ def ip_key(request) -> str:
 def email_key(field="email"):
     def key(request):
         value = request.POST.get(field) or request.GET.get(field) or ""
-        return f"email:{value.strip().lower()}"
+        return f"email:{value.strip().casefold()[:254]}"
     return key

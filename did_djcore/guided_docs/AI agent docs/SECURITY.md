@@ -116,6 +116,29 @@ Sensitive custom operations can use DRF throttling or the documented application
 
 Do not remove throttling merely because authentication exists.
 
+The package's safer default network budgets are `10/m` for login and `5/m`
+for registration; API defaults are `10/min` and `5/min`. Identifier budgets
+apply across client IPs, while network budgets protect a single shared source
+network. Tune both layers for office or carrier NATs, but keep a separate
+identifier budget to limit password guessing. Login responses are intentionally
+generic for invalid and inactive accounts; registration, reset, and activation
+resend responses must remain neutral so they cannot be used for enumeration.
+
+For a controlled classroom/shared-network burst, `CONFIGURATION.md` documents
+an optional 120-per-minute package and DRF profile with 20% headroom for 100
+distinct valid users in one fixed minute. It assumes one request per user and
+shared Redis across workers. Higher network limits improve legitimate shared-IP
+throughput but increase the blast radius of automated guessing and registration
+floods; retain the cross-IP identifier budgets and tune the profile to the
+deployment's capacity and abuse model.
+
+The authoritative configuration reference also covers `DATABASE_URL` and
+driver-specific TLS options, Redis prefixes/timeouts, upload body/field/file
+limits, Permissions-Policy, private-response cache controls, session lifetime,
+legacy password-hasher compatibility, and the filesystem/object-storage
+boundary. These settings do not replace consumer-level object authorization
+or provider proxy/storage/ACL review.
+
 ## Redis
 
 The package supports Redis-backed functionality.

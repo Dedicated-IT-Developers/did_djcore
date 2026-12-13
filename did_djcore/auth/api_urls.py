@@ -6,6 +6,7 @@ from .api import (
     ChangePasswordAPIView,
     LoginAPIView,
     LogoutAPIView,
+    InitialPasswordSetupAPIView,
     PasswordResetConfirmAPIView,
     PasswordResetRequestAPIView,
     ProfileAPIView,
@@ -21,6 +22,11 @@ urlpatterns = [
     path("logout/", LogoutAPIView.as_view(), name="logout"),
     path("register/", RegisterAPIView.as_view(), name="register"),
     path("activate/<uidb64>/<token>/", ActivateAPIView.as_view(), name="activate"),
+    path(
+        "invitation/set-password/<uidb64>/<token>/",
+        InitialPasswordSetupAPIView.as_view(),
+        name="initial_password_setup",
+    ),
     path("password-reset/", PasswordResetRequestAPIView.as_view(), name="password_reset"),
     path(
         "password-reset-confirm/<uidb64>/<token>/",
