@@ -16,7 +16,7 @@ they make the remaining boundary clearer.
 | Requirement | Status | Evidence and remaining boundary |
 | --- | --- | --- |
 | Current 1.1.0 package and release state | Implemented and tested locally; unpublished | `pyproject.toml` and packaged entry points identify `1.1.0`; this branch is under review. No 1.1.0 tag, GitHub release, merge, deployment, or PyPI upload has occurred. |
-| 1.1.0 review artifacts and installed contents | Built and inspected locally; not published | Final review output is `/tmp/did-djcore-1.1.0-final-20261212/did_djcore-1.1.0-py3-none-any.whl` and `/tmp/did-djcore-1.1.0-final-20261212/did_djcore-1.1.0.tar.gz`. Wheel metadata reports `1.1.0`; archive inspection confirms migration `0003`, templates/static files, API/session examples, and human/AI docs, with no bytecode/cache/SQLite artifacts. Both pass `twine check --strict`; artifact-aware docs tests pass 11/11; wheel target install and `pip check` pass; both installed examples pass checks, migrations, and WSGI/ASGI imports. Hashes are reported in PR #1. |
+| 1.1.0 review artifacts and installed contents | Final rebuild pending from this review commit; not published | Output directory `/tmp/did-djcore-1.1.0-review-20261213/` is reserved for the new wheel and sdist. The prior `120eca0` artifacts passed archive, install, docs, and example checks; this docs/changelog update requires a new build and final hashes, to be recorded in PR #1. |
 | Independent public registration and activation-resend controls | Implemented, tested, and scope documented | `AUTH_PUBLIC_REGISTRATION_ENABLED` gates package session and API registration. `AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED` gates only the package browser/session resend form and does not affect consumer-defined API routes. API/hybrid consumers must implement their own endpoint, apply network plus normalized-identifier limits (shared Redis for multiple workers), and return a neutral response. `README-HYBRID.md`, `README-API.md`, `AI agent docs/AUTH-HYBRID.md`, and the authoritative configuration table describe these boundaries. |
 | Application-owned initial-password invitation | Implemented and tested locally; database/provider concurrency verification pending | `send_initial_password_setup()` requires a saved, inactive user with an unusable password. Session/API invitation completion is purpose-separated, expires, validates passwords, locks user and pending-invitation rows, activates once, and rejects replay. The opt-in PostgreSQL/MariaDB test now asserts exactly one concurrent success, active user and expected password, consumed invitation row, and exactly one success audit event for that user. Those concurrent database assertions could not run because Docker could not create a database container under `no space left on device`. Custom role, tenant, duplicate-invite, and email-verification policies remain the consumer's responsibility. |
 | Authentication URL secrets in package audit records | Implemented and tested | `did_djcore/auth/audit.py` redacts uid/token segments for activation, reset, and invitation route families; `tests/test_audit.py` checks the path and emitted records. Proxy, web-server, and external access-log handling remains deployment-specific. |
@@ -54,20 +54,20 @@ they make the remaining boundary clearer.
 | PyPI-rendered README navigation | Implemented and tested locally; stable tag verification pending | Root README links are absolute and anchored to `v1.0.0`; regression coverage rejects relative links. Create `v1.0.0` only at the final reviewed commit, verify every GitHub target and the rendered PyPI links, then publish; the stable tag does not yet exist. |
 | Clean installed-doc discovery from PyPI | Implemented and tested | Installed the downloaded PyPI wheel outside the repository with production variables absent; `importlib.util.find_spec` located `guided_docs/START-HERE.md` and read version-matched docs without importing `did_djcore` or configuring Django. |
 | I See Queue consumer pilot compatibility | Consumer evidence positive; provider/runtime boundaries unverified | User-reported pilot: 93 tests passed and 5 skipped with Daphne excluded; SQLite migrations and legacy app label/migration graph passed; no confirmed package defect. MySQL/MariaDB, Redis, WebSockets, cPanel runtime, and Daphne/asyncio behavior remain unverified; the Windows Daphne hang reproduced with both old and new package environments. |
+| DiD Official Website MySQL consumer pilot | User-reported fresh-database integration; existing-data upgrade and production unverified | User reports the website ran the `1.1.0` wheel built from `120eca098773acb2c0ad50beee839fe0b8a86b63` against a fresh disposable MySQL test database: **61 passed, 0 skipped**; migration 0003 and the MySQL fresh-schema test passed. This is not an independently run package-suite result and does not verify an existing-data upgrade, package invitation concurrency, or production deployment. |
 | Redis cache versus Channels layer guidance | Implemented and documented | `HOSTING.md` now states `[redis]` supplies `django-redis` for Django cache/limiters, while Channels consumers must separately install/configure `channels` and `channels-redis`; they are not substitutes. |
 
-Current verification on branch `work` (reviewed source base `bd4b1be`,
-2026-12-12):
+Current verification on branch `work` (reviewed 2026-12-13):
 
 - Full local SQLite/default-backend suite: **79 passed, 8 skipped**. The skips
   are four opt-in Redis cases, two opt-in disposable-database cases, and two
   artifact-aware documentation cases.
-- Isolated Redis 7.4.12 container bound to `127.0.0.1`, with test-only
-  credentials and no persistent volume: Redis integration/auth tests **4
-  passed**. The container was removed. A separate full-suite run with Redis
-  reached **80 passed, 1 skipped, 6 setup errors** because pytest could not
-  create temporary directories after the filesystem filled (`ENOSPC`); this
-  was an environment setup failure, not an assertion failure.
+- Full package suite with an isolated Redis 7.4.12 container bound to
+  `127.0.0.1`, test-only credentials, and no persistent volume: **83 passed,
+  4 skipped**. Redis integration/auth tests were included and the container
+  was removed. The skips are two disposable-database and two artifact-aware
+  documentation tests. This successful run supersedes an earlier attempt
+  that hit `ENOSPC` while pytest created temporary directories.
 - Ruff, Django system checks, `makemigrations --check --dry-run`, and
   `git diff --check` passed. Documentation and disposable-test selection after
   the scope/audit assertions changed: **9 passed, 4 skipped** (the four skips
@@ -84,6 +84,14 @@ Current verification on branch `work` (reviewed source base `bd4b1be`,
   after cleanup it remained 99% used with about 83 MB free. No database
   container started, and MariaDB was not attempted. No unrelated database,
   volume, image, or user file was removed.
+- Current storage check: 82 MB available on `/` after removal of only the
+  task's generated installed-wheel targets and pytest scratch directories.
+  The earlier PostgreSQL container creation failed with 423 MB available.
+  Docker's VFS rootfs therefore still lacks space for database containers.
+  The repository has no `.github` workflow files; GitHub reports no workflow
+  runs or commit statuses for the reviewed commit, and no alternate isolated
+  runner is selected for this task. No production or existing database was
+  contacted.
 - The concurrency integration test now verifies one successful completion,
   the expected usable password and active user, deletion of the invitation,
   and one success audit event associated with that user. These database
@@ -92,6 +100,12 @@ Current verification on branch `work` (reviewed source base `bd4b1be`,
 - Production Redis, provider deployments, proxy/header sanitization, storage
   ACLs, mysqlclient production connectivity, and production database
   migrations remain unverified. No production endpoint was contacted.
+- DiD Official Website MySQL pilot (user-reported, not independently run by
+  this package task): **61 passed, 0 skipped** with the 1.1.0 wheel built from
+  `120eca098773acb2c0ad50beee839fe0b8a86b63`, using a fresh disposable MySQL
+  test database. Migration 0003 and the MySQL-specific fresh-schema test
+  passed. The report does not establish that website's existing-data upgrade,
+  package invitation concurrency, or production deployment.
 | Real provider deployment and existing production DB migration | Still unverified | No cPanel/Render/Windows/IIS deployment or production database was contacted. |
 | Disposable MySQL/PostgreSQL migration | Implemented and tested locally; production migration unverified | Fresh labeled `postgres:16` (16.16) and `mariadb:11` (11.8.10) containers passed the opt-in migration tests. No production or existing database was contacted. |
 

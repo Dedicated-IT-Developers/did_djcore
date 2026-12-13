@@ -15,6 +15,12 @@
   audit paths; regression tests cover each route family.
 - Adds hybrid session/JWT integration guidance and aligns the installed
   human and AI-agent manuals with the 1.1.0 implementation.
+- The DiD Official Website consumer team reports using the 1.1.0 wheel built
+  from `120eca098773acb2c0ad50beee839fe0b8a86b63` against a fresh disposable
+  MySQL test database: **61 passed, 0 skipped**, including migration 0003 and
+  the MySQL fresh-schema test. This user-reported result does not verify an
+  existing-data website upgrade, package invitation concurrency, or
+  production deployment.
 - Clarifies that public registration controls gate both package session/API
   registration, while activation-resend control applies only to the package
   session form. API/hybrid consumers must provide their own resend route,
@@ -23,12 +29,12 @@
 - Extends the opt-in concurrent invitation integration check to verify the
   single successful result, user/password state, consumed invitation, and
   exactly one corresponding success audit event.
-- Local suite: **79 passed, 8 skipped**; Ruff, Django checks, migration
-  consistency, and `git diff --check` passed. The skips were four opt-in Redis
-  tests, two disposable-database tests, and two artifact-aware documentation
-  tests. With the candidate wheel/sdist supplied, documentation checks passed
-  **11/11**. Both artifacts passed `twine check --strict`; installed-wheel
-  `pip check` reported no broken requirements. The wheel and sdist contain
+- Full suite with isolated Redis 7.4.12: **83 passed, 4 skipped**; Ruff,
+  Django checks, migration consistency, and `git diff --check` passed. The
+  skips are two disposable-database tests and two artifact-aware documentation
+  tests. With the final candidate wheel/sdist supplied, documentation checks
+  passed **11/11**. Both artifacts passed `twine check --strict`;
+  installed-wheel `pip check` reported no broken requirements. The wheel and sdist contain
   migration `0003`, auth templates/static files, API/session examples, and
   version-matched human/AI docs; archive inspection found no bytecode, cache,
   or SQLite artifacts. Installed examples passed checks, migrations, and
@@ -38,10 +44,11 @@
   could not create the PostgreSQL container because its VFS ran out of space
   during root filesystem creation; MariaDB was not attempted on that rerun.
   Concurrent user/invitation/audit consistency on those engines remains
-  unverified. An isolated Redis 7.4.12 run passed all 4 Redis tests. A full
-  Redis-enabled suite attempt was blocked by `ENOSPC` while pytest created
-  temporary directories (80 passed, 1 skipped, 6 setup errors); the ordinary
-  full suite passed 79 with 8 opt-in skips.
+  unverified. The complete package suite with isolated Redis 7.4.12 passed
+  **83 tests, 4 skipped**; the skips are the two disposable-database and two
+  artifact-enabled documentation tests. An earlier full Redis-enabled attempt
+  hit `ENOSPC` during pytest temp setup, but the rerun passed after removing
+  only task-generated installed-wheel targets and pytest scratch directories.
 - mysqlclient production connectivity and all real provider deployment,
   proxy, storage ACL, and production Redis behavior remain unverified.
 - This is an unpublished review version. No 1.1.0 tag, GitHub release, merge,

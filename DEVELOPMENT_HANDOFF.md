@@ -9,7 +9,7 @@ Requirement-by-requirement status is maintained in
 `DEVELOPMENT_CHECKLIST.md`; this file records the detailed evidence and
 checkpoint history.
 
-## Current 1.1.0 review checkpoint (2026-12-12)
+## Current 1.1.0 review checkpoint (updated 2026-12-13)
 
 - Starting commit: stable source `8a91c057dc4cb47434ec66d3a0e28d455f47723b`.
 - Branch: `work`; PR #1 was confirmed open and draft, based on `main`. Its
@@ -101,10 +101,12 @@ checkpoint history.
   `7.4.12`, bound to `127.0.0.1` with a test-only password and no persistent
   volume; `tests/test_redis_auth_flows.py` plus
   `tests/test_redis_integration.py`: **4 passed**. Container removed.
-  Re-running the full suite with Redis enabled reached **80 passed, 1
-  skipped, 6 setup errors** because pytest exhausted the filesystem while
-  creating temporary directories. The ordinary full suite without Redis
-  passed **79 tests with 8 opt-in skips**.
+  The complete package suite with Redis enabled then passed **83 passed, 4
+  skipped**; skips were two disposable DB and two artifact-enabled docs tests.
+  An earlier full Redis attempt reached 80 passed, 1 skipped, 6 setup errors
+  under `ENOSPC`; after removing only task-created installed-wheel targets
+  and pytest scratch directories, the complete rerun passed. The ordinary
+  full suite without Redis had passed 79 with 8 opt-in skips.
 - Package controls are explicitly documented: disabling
   `AUTH_PUBLIC_REGISTRATION_ENABLED` hides package session and API
   registration routes. `AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED` gates only
@@ -115,9 +117,28 @@ checkpoint history.
   neutral responses that do not disclose account eligibility. `CONFIGURATION.md`,
   `README-HYBRID.md`, `README-API.md`, and `AI agent docs/AUTH-HYBRID.md` now
   say this directly; regression checks cover the documentation.
+- DiD Official Website consumer report: the website team reports integrating
+  the DID-DJCore 1.1.0 wheel built from
+  `120eca098773acb2c0ad50beee839fe0b8a86b63` against a fresh disposable MySQL
+  test database, with **61 passed, 0 skipped**, including migration 0003 and
+  its MySQL-specific fresh-schema test. This is user-reported consumer
+  evidence, not a package test run in this environment. It does not verify an
+  existing-data website upgrade, package invitation concurrency, or
+  production deployment.
+- Current environment capacity and alternatives: after deleting only this
+  task's reproducible wheel-install targets and pytest scratch directories,
+  `/` had about 82 MB free. The prior PostgreSQL image-layer creation failed
+  with about 423 MB free; the new 82 MB is not enough to retry PostgreSQL or
+  MariaDB safely. Docker still has no test containers. The repository has no
+  `.github` workflows, GitHub reports no Actions runs or commit statuses for
+  the reviewed commit, and no second isolated environment is selected for
+  this task. Thus package invitation concurrency remains unverified for both
+  PostgreSQL and MariaDB; its test still asserts one successful attempt,
+  expected active/password state, consumed invitation, and exactly one
+  matching success audit event.
 - Final 1.1.0 review build command:
   `.venv/bin/python -m build --no-isolation --sdist --wheel --outdir
-  /tmp/did-djcore-1.1.0-final-20261212`. The wheel and sdist are
+  /tmp/did-djcore-1.1.0-review-20261213`. The wheel and sdist are
   `did_djcore-1.1.0-py3-none-any.whl` and `did_djcore-1.1.0.tar.gz` in that
   directory. Both passed `twine check --strict`; the artifact-aware docs
   suite passed **11/11**; installed-wheel `pip check` reported no broken
