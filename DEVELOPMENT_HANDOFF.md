@@ -138,7 +138,7 @@ checkpoint history.
   matching success audit event.
 - Final 1.1.0 review build command:
   `.venv/bin/python -m build --no-isolation --sdist --wheel --outdir
-  /tmp/did-djcore-1.1.0-review-20261213`. The wheel and sdist are
+  /tmp/did-djcore-1.1.0-release-review-20261213`. The wheel and sdist are
   `did_djcore-1.1.0-py3-none-any.whl` and `did_djcore-1.1.0.tar.gz` in that
   directory. Both passed `twine check --strict`; the artifact-aware docs
   suite passed **11/11**; installed-wheel `pip check` reported no broken
@@ -147,8 +147,8 @@ checkpoint history.
   static files, API/session examples, and human/AI docs. No bytecode, cache,
   or SQLite artifacts were found. The installed wheel's API and session
   examples each passed `manage.py check`, `migrate --noinput`, and WSGI/ASGI
-  imports. Exact artifact hashes are included in the draft PR and final review
-  report; these artifacts remain local and unpublished.
+  imports. Exact artifact sizes and hashes are included in the draft PR and
+  final review report; these artifacts remain local and unpublished.
 - Provider deployment, provider Redis TLS/topology, mysqlclient production
   connectivity, cPanel runtime, WebSockets, and production database migration
   remain unverified. No external consumer or production database was contacted.
