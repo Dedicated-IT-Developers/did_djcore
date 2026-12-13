@@ -125,20 +125,33 @@ checkpoint history.
   evidence, not a package test run in this environment. It does not verify an
   existing-data website upgrade, package invitation concurrency, or
   production deployment.
-- Current environment capacity and alternatives: after deleting only this
-  task's reproducible wheel-install targets and pytest scratch directories,
-  `/` had about 82 MB free. The prior PostgreSQL image-layer creation failed
-  with about 423 MB free; the new 82 MB is not enough to retry PostgreSQL or
-  MariaDB safely. Docker still has no test containers. The repository has no
-  `.github` workflows, GitHub reports no Actions runs or commit statuses for
-  the reviewed commit, and no second isolated environment is selected for
-  this task. Thus package invitation concurrency remains unverified for both
-  PostgreSQL and MariaDB; its test still asserts one successful attempt,
-  expected active/password state, consumed invitation, and exactly one
-  matching success audit event.
+- Current environment capacity and alternatives (rechecked 2026-12-13): the
+  connected task runner has 79 MB free on its 7.9 GB `/` overlay. Docker
+  29.9.2 uses `vfs`; the `postgres:16` and `mariadb:11` images are present but
+  no containers are running. Local DB ports have no listeners and no database
+  URL variables are configured. PostgreSQL container creation previously hit
+  `no space left on device` with about 423 MB free, so no DB container was
+  attempted with only 79 MB. No unrelated Docker images, volumes, or data were
+  removed or modified.
+- The accessible environment list has saved configurations named
+  `did_djcore` and `did-official-website-v2` marked runnable, but they are
+  saved configs rather than active runtimes. No start/select operation for
+  those configurations is exposed in this task. This is the only connected
+  runner. The repository has no `.github` workflow files and GitHub returned
+  no workflow runs for the reviewed commit. No existing test service or
+  separately executable CI runner was available, so the PostgreSQL/MariaDB
+  invitation concurrency checks remain unverified.
+- `did_djcore/guided_docs/HOSTING.md` records the exact per-engine test
+  commands and prerequisites: fetch `origin/main`, install the API/dev test
+  extras and matching DB driver, start a newly named container labeled
+  `did-djcore.disposable=true` on a loopback-only port with test-only
+  credentials, set the explicit disposable acknowledgement and local admin
+  URL, then run the test with `-k postgres` or `-k mysql`. Each invocation
+  performs the legacy consumer upgrade and the two-worker invitation race on
+  one uniquely named database and drops only that database.
 - Final 1.1.0 review build command:
   `.venv/bin/python -m build --no-isolation --sdist --wheel --outdir
-  /tmp/did-djcore-1.1.0-release-review-20261213`. The wheel and sdist are
+  /tmp/did-djcore-1.1.0-runner-review-20261213`. The wheel and sdist are
   `did_djcore-1.1.0-py3-none-any.whl` and `did_djcore-1.1.0.tar.gz` in that
   directory. Both passed `twine check --strict`; the artifact-aware docs
   suite passed **11/11**; installed-wheel `pip check` reported no broken

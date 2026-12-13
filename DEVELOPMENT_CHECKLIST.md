@@ -16,9 +16,9 @@ they make the remaining boundary clearer.
 | Requirement | Status | Evidence and remaining boundary |
 | --- | --- | --- |
 | Current 1.1.0 package and release state | Implemented and tested locally; unpublished | `pyproject.toml` and packaged entry points identify `1.1.0`; this branch is under review. No 1.1.0 tag, GitHub release, merge, deployment, or PyPI upload has occurred. |
-| 1.1.0 review artifacts and installed contents | Implemented and tested locally; unpublished | Fresh wheel/sdist built from the final review commit at `/tmp/did-djcore-1.1.0-release-review-20261213/`; strict Twine checks pass. Wheel/sdist contain 127/186 entries including migration 0003, templates, static files, API/session examples, and human/AI docs, with no bytecode, cache, or SQLite files. Artifact-aware docs checks: 11 passed, 0 skipped. Clean target install passed `pip check`; installed docs were located without importing DID-DJCore or Django settings; both examples passed Django checks, migrations, and WSGI/ASGI imports. Exact artifact sizes and SHA-256 hashes are recorded in PR #1. |
+| 1.1.0 review artifacts and installed contents | Implemented and tested locally; unpublished | Fresh wheel/sdist built from the final review commit at `/tmp/did-djcore-1.1.0-runner-review-20261213/`; strict Twine checks pass. Wheel/sdist contain migration 0003, templates, static files, API/session examples, and human/AI docs, with no bytecode, cache, or SQLite files. Artifact-aware docs checks: 11 passed, 0 skipped. Clean target install passed `pip check`; installed docs were located without importing DID-DJCore or Django settings; both examples passed Django checks, migrations, and WSGI/ASGI imports. Exact artifact sizes and SHA-256 hashes are recorded in PR #1. |
 | Independent public registration and activation-resend controls | Implemented, tested, and scope documented | `AUTH_PUBLIC_REGISTRATION_ENABLED` gates package session and API registration. `AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED` gates only the package browser/session resend form and does not affect consumer-defined API routes. API/hybrid consumers must implement their own endpoint, apply network plus normalized-identifier limits (shared Redis for multiple workers), and return a neutral response. `README-HYBRID.md`, `README-API.md`, `AI agent docs/AUTH-HYBRID.md`, and the authoritative configuration table describe these boundaries. |
-| Application-owned initial-password invitation | Implemented and tested locally; database/provider concurrency verification pending | `send_initial_password_setup()` requires a saved, inactive user with an unusable password. Session/API invitation completion is purpose-separated, expires, validates passwords, locks user and pending-invitation rows, activates once, and rejects replay. The opt-in PostgreSQL/MariaDB test now asserts exactly one concurrent success, active user and expected password, consumed invitation row, and exactly one success audit event for that user. Those concurrent database assertions could not run because Docker could not create a database container under `no space left on device`. Custom role, tenant, duplicate-invite, and email-verification policies remain the consumer's responsibility. |
+| Application-owned initial-password invitation | Implemented and tested locally; database/provider concurrency verification pending | `send_initial_password_setup()` requires a saved, inactive user with an unusable password. Session/API invitation completion is purpose-separated, expires, validates passwords, locks user and pending-invitation rows, activates once, and rejects replay. The opt-in PostgreSQL/MariaDB test asserts exactly one concurrent success, active user and expected password, invitation consumption, and exactly one success audit event. It could not run here: Docker VFS had 79 MB free and failed creating PostgreSQL even when about 423 MB was free; no alternate runner or CI is executable from this task. Exact prerequisites and commands are in `did_djcore/guided_docs/HOSTING.md`; each engine runs the old-consumer upgrade and concurrency checks on one uniquely named disposable database, then drops only that database. Custom role, tenant, duplicate-invite, and email-verification policies remain the consumer's responsibility. |
 | Authentication URL secrets in package audit records | Implemented and tested | `did_djcore/auth/audit.py` redacts uid/token segments for activation, reset, and invitation route families; `tests/test_audit.py` checks the path and emitted records. Proxy, web-server, and external access-log handling remains deployment-specific. |
 | Session/JWT hybrid workflow guidance | Implemented and documentation-checked | `README-HYBRID.md` and `AI agent docs/AUTH-HYBRID.md` describe the package's JWT-only API, session CSRF boundary, route controls, and project-owned authorization. Installed-wheel/example verification is recorded in the current handoff. |
 | Preserve package rename and original Django app/migration label | Implemented and tested | `did_djcore/migrations/`; `tests/test_consumer_upgrade.py` migrates a disposable old-package consumer and checks migration records. |
@@ -84,19 +84,24 @@ Current verification on branch `work` (reviewed 2026-12-13):
   after cleanup it remained 99% used with about 83 MB free. No database
   container started, and MariaDB was not attempted. No unrelated database,
   volume, image, or user file was removed.
-- Current storage check: 82 MB available on `/` after removal of only the
-  task's generated installed-wheel targets and pytest scratch directories.
-  The earlier PostgreSQL container creation failed with 423 MB available.
-  Docker's VFS rootfs therefore still lacks space for database containers.
-  The repository has no `.github` workflow files; GitHub reports no workflow
-  runs or commit statuses for the reviewed commit, and no alternate isolated
-  runner is selected for this task. No production or existing database was
-  contacted.
+- Runner/service inventory rechecked 2026-12-13: the connected environment
+  has 79 MB free on `/`; Docker 29.9.2/VFS has cached PostgreSQL 16 and
+  MariaDB 11 images but no running containers. No local database listener or
+  database URL variables are configured. The prior PostgreSQL rootfs creation
+  failed at about 423 MB free, so the current disk cannot safely host the
+  test containers. Saved `did_djcore` and website cloud configurations are
+  marked runnable but are not active runtimes and cannot be started/selected
+  through this task's tools. No `.github` workflow exists and GitHub has no
+  runs for the reviewed commit. No image, volume, or database data was
+  removed or modified.
 - The concurrency integration test now verifies one successful completion,
   the expected usable password and active user, deletion of the invitation,
   and one success audit event associated with that user. These database
   assertions remain unverified until a disposable PostgreSQL and MariaDB
-  environment with enough Docker storage is available.
+  environment with enough Docker storage is available. Exact per-engine
+  prerequisites and commands are in `did_djcore/guided_docs/HOSTING.md`;
+  `-k postgres` and `-k mysql` each run the old-consumer upgrade and invitation
+  race against a newly created, uniquely named local database.
 - Production Redis, provider deployments, proxy/header sanitization, storage
   ACLs, mysqlclient production connectivity, and production database
   migrations remain unverified. No production endpoint was contacted.

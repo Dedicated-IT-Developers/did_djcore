@@ -49,6 +49,10 @@
   artifact-enabled documentation tests. An earlier full Redis-enabled attempt
   hit `ENOSPC` during pytest temp setup, but the rerun passed after removing
   only task-generated installed-wheel targets and pytest scratch directories.
+- `HOSTING.md` now records per-engine prerequisites and commands for the
+  opt-in consumer-upgrade and invitation-concurrency checks. No separate
+  active runner or CI workflow was available, so PostgreSQL/MariaDB
+  concurrency state assertions remain unverified.
 - mysqlclient production connectivity and all real provider deployment,
   proxy, storage ACL, and production Redis behavior remain unverified.
 - This is an unpublished review version. No 1.1.0 tag, GitHub release, merge,

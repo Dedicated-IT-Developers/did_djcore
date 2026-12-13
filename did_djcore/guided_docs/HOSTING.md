@@ -111,6 +111,18 @@ the old-package API consumer and the current package against that same
 database, verifies users/password hashes/migration records/package tables and
 API login, then drops only its generated database in `finally`.
 
+Each database case then runs the invitation-consumption concurrency check on
+the same generated database. Two workers race with one signed invitation; the
+assertions require exactly one success, an active user with the submitted
+password, a consumed invitation row, and exactly one matching success audit
+event. Thus `-k postgres` and `-k mysql` each run both the legacy-consumer
+upgrade and invitation race for that engine. Prerequisites are a local Docker
+daemon, the `origin/main` ref (`git fetch origin main`), API/dev test
+dependencies (`.venv/bin/python -m pip install -e '.[api,dev]'`), and the
+database-specific driver shown below. Use only these newly created labeled
+containers and test-only credentials. The test rejects non-local database
+URLs and drops only its uniquely generated database.
+
 Example local PostgreSQL run (never point this at a production host):
 
 ```sh
