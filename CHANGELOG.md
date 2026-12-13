@@ -39,20 +39,23 @@
   version-matched human/AI docs; archive inspection found no bytecode, cache,
   or SQLite artifacts. Installed examples passed checks, migrations, and
   WSGI/ASGI imports.
-- The earlier old-consumer upgrade test passed on PostgreSQL 16.16 with
-  psycopg 3.3.9 and MariaDB 11.8.10 with PyMySQL. During this review Docker
-  could not create the PostgreSQL container because its VFS ran out of space
-  during root filesystem creation; MariaDB was not attempted on that rerun.
-  Concurrent user/invitation/audit consistency on those engines remains
-  unverified. The complete package suite with isolated Redis 7.4.12 passed
-  **83 tests, 4 skipped**; the skips are the two disposable-database and two
-  artifact-enabled documentation tests. An earlier full Redis-enabled attempt
-  hit `ENOSPC` during pytest temp setup, but the rerun passed after removing
-  only task-generated installed-wheel targets and pytest scratch directories.
-- `HOSTING.md` now records per-engine prerequisites and commands for the
-  opt-in consumer-upgrade and invitation-concurrency checks. No separate
-  active runner or CI workflow was available, so PostgreSQL/MariaDB
-  concurrency state assertions remain unverified.
+- The full package suite with isolated Redis 7.4.12 reported **83 passed, 4
+  skipped**; the skips were two opt-in database cases and two artifact-aware
+  documentation cases. Artifact-aware docs checks separately passed **11/11**.
+- GitHub Actions run [49114856131](https://github.com/Dedicated-IT-Developers/did_djcore/actions/runs/49114856131)
+  passed the disposable legacy-consumer upgrade and invitation-concurrency
+  tests on both engines: PostgreSQL **16.16** with psycopg **3.3.9**, and
+  MariaDB **11.8.10-MariaDB-ubu2404** with PyMySQL **1.2.4**. The commands
+  reported **1 passed, 1 deselected** each (the unselected parameter is the
+  other database engine). Assertions verify preserved password/migration
+  state and API login, then require exactly one of two invitation attempts to
+  succeed, the expected active user/password, no pending invitation, and one
+  matching success audit event. Each job used an ephemeral labeled database
+  service and removed its generated database/container.
+- The local Docker VFS previously hit `ENOSPC`; the passing Actions workflow
+  is the repeatable disposable-service alternative. These checks do not
+  verify migration against existing production data. `HOSTING.md` documents
+  local prerequisites, test commands, CI behavior, and the cleanup boundary.
 - mysqlclient production connectivity and all real provider deployment,
   proxy, storage ACL, and production Redis behavior remain unverified.
 - This is an unpublished review version. No 1.1.0 tag, GitHub release, merge,
