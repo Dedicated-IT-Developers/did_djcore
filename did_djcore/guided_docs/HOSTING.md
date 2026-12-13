@@ -158,6 +158,20 @@ DID_DJCORE_MYSQL_ADMIN_URL=mysql://root:local-only-password@127.0.0.1:43306/ \
 docker rm -f did-djcore-mariadb-it
 ```
 
+### GitHub Actions runner
+
+[The repository workflow](https://github.com/Dedicated-IT-Developers/did_djcore/blob/work/.github/workflows/disposable-db-integration.yml)
+runs the same opt-in tests for pull requests targeting `main`. It provisions separate ephemeral
+`postgres:16.16` and `mariadb:11.8.10` services, uses test-only credentials and
+dynamic host ports, pins the GitHub actions and database drivers, and passes
+the generated service-container ID to the disposable-container label check.
+No repository secrets or external database URLs are needed. Each job runs the
+same `-k postgres` or `-k mysql` command shown above; Actions removes the
+service container when the job ends. Review the job logs for the exact server
+version and pytest summary. These CI checks do not verify provider hosting,
+production credentials, production database migrations, or the production
+`mysqlclient` driver path.
+
 If a command is interrupted, verify and remove only the named disposable
 container. The test itself drops its generated database; it never drops a
 database named by the caller.

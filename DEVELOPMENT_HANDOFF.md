@@ -12,8 +12,8 @@ checkpoint history.
 ## Current 1.1.0 review checkpoint (updated 2026-12-13)
 
 - Starting commit: stable source `8a91c057dc4cb47434ec66d3a0e28d455f47723b`.
-- Branch: `work`; PR #1 was confirmed open and draft, based on `main`. Its
-  remote head was the stable source commit before this checkpoint.
+- Branch: `work`; PR #1 is open and draft, based on `main`. The current remote
+  head is recorded with the GitHub Actions result below.
 - Published stable metadata was verified from GitHub: `v1.0.0` is a stable
   release published 2026-12-07 with the wheel and sdist uploaded. This corrects
   older sections below that describe the stable release as pending.
@@ -34,8 +34,8 @@ checkpoint history.
   user and pending-invitation rows before changing credentials or consuming
   state. This avoids checking a stale pre-lock snapshot under repeatable-read
   isolation. SQLite regression coverage verifies that the service requests
-  row locking, but concurrent behavior on PostgreSQL/MySQL has not been run
-  for this 1.1.0 migration.
+  row locking. The two-worker behavior is verified against disposable
+  PostgreSQL and MariaDB in the GitHub Actions run recorded below.
 - Package audit events now redact uid/token path segments for activation,
   password reset, and invitation routes. Consumer web-server, reverse-proxy,
   CDN, analytics, and mail-link-scanner logs are external boundaries and have
@@ -66,7 +66,7 @@ checkpoint history.
   and read version-matched human/AI docs without importing the package or
   Django settings. API and session examples extracted from that installed
   wheel passed `manage.py check`, `migrate --noinput`, and WSGI/ASGI imports.
-- The opt-in old-consumer upgrade test passed against a fresh PostgreSQL
+- The opt-in old-consumer upgrade test previously passed against a fresh PostgreSQL
   16.16 container with psycopg 3.3.9 (**1 passed, 1 deselected**) and a fresh
   MariaDB 11.8.10 container with PyMySQL 1.2.4 (**1 passed, 1 deselected**).
   Each used a randomly generated test-only credential, a `localhost` mapped
@@ -74,21 +74,22 @@ checkpoint history.
   the test database was verified dropped and only the newly created container
   was removed. The upgraded consumer preserved the old password hash and
   pending activation record, applied migration `0003`, and authenticated by
-  API login. This verifies migration/data/auth behavior, not simultaneous
-  invitation completion.
+  API login. The later Actions run also executes the invitation race on both
+  engines.
 - The opt-in concurrent invitation test now captures `core.security` audit
   records and asserts one successful completion, an active user with the
   submitted usable password, no pending invitation row, and exactly one
   `initial_password_setup_completed` audit record for that user.
-- Current disposable database rerun: Docker could not create the PostgreSQL
+- Before the Actions fallback, the local disposable database rerun failed:
+  Docker could not create the PostgreSQL
   container, returning `mkdir
   /home/dockerd/.local/share/docker/vfs/dir/c92d05491a5bd4094c2b7f18bef7b7de18f120ce5799334349eab0422fa24972-init/usr/share/locale/zh_TW:
   no space left on device`. PostgreSQL and MariaDB concurrency tests were not
   run; MariaDB was not attempted after the PostgreSQL creation failure. The
   host overlay was 7.9 GB total and 99% used with about 83 MB free after
   cleanup. The previous migration/data/auth runs on PostgreSQL 16.16 and
-  MariaDB 11.8.10 remain valid historical evidence, but do not verify this
-  new concurrency assertion.
+  MariaDB 11.8.10 remain valid historical evidence; the Actions run below now
+  verifies the concurrency assertions on both engines.
 - Cleanup was limited to three unused anonymous volumes created by this task
   (`0a493c0253ee99981575372245bdf901e9bf302b8581987f6fda358800093739`,
   `7c792ac85ec7d61d73f4a0211e7d1d38afa2a4ebcd3c9c5bb7b3fe4d2fe1938c`,
@@ -137,10 +138,8 @@ checkpoint history.
   `did_djcore` and `did-official-website-v2` marked runnable, but they are
   saved configs rather than active runtimes. No start/select operation for
   those configurations is exposed in this task. This is the only connected
-  runner. The repository has no `.github` workflow files and GitHub returned
-  no workflow runs for the reviewed commit. No existing test service or
-  separately executable CI runner was available, so the PostgreSQL/MariaDB
-  invitation concurrency checks remain unverified.
+  local runner. Its Docker capacity remains insufficient; GitHub Actions is
+  now the repeatable isolated runner. Results follow below.
 - `did_djcore/guided_docs/HOSTING.md` records the exact per-engine test
   commands and prerequisites: fetch `origin/main`, install the API/dev test
   extras and matching DB driver, start a newly named container labeled
@@ -167,6 +166,44 @@ checkpoint history.
   remain unverified. No external consumer or production database was contacted.
 - The 1.0.0 release remains published and unchanged. This checkpoint does not
   create a 1.1.0 tag/release, merge PR #1, deploy, or publish to PyPI.
+
+### GitHub Actions disposable database verification (2026-12-13)
+
+- Repository Actions availability is confirmed by workflow run
+  [49113878357](https://github.com/Dedicated-IT-Developers/did_djcore/actions/runs/49113878357)
+  on commit `4386dc8fd4e6131c365627c1c43d57929e68ff17`. The public repository
+  accepted the `pull_request` workflow and both jobs completed successfully.
+  Connected-app access to repository/workflow policy endpoints returned 403,
+  so policy settings could not be independently enumerated; the successful PR
+  run demonstrates that this workflow is allowed to execute.
+- PostgreSQL job: service image `postgres:16.16` reported server **16.16**;
+  psycopg **3.3.9**. Command:
+  `python -m pytest -q -rs tests/test_disposable_database_migration.py -k postgres`;
+  result **1 passed, 1 deselected**.
+- MariaDB job: service image `mariadb:11.8.10` reported server
+  **11.8.10-MariaDB-ubu2404**; PyMySQL **1.2.4**. Command:
+  `python -m pytest -q -rs tests/test_disposable_database_migration.py -k mysql`;
+  result **1 passed, 1 deselected**.
+- Each selected test starts from the legacy `origin/main` API sample, upgrades
+  the same generated database with the current package, checks preserved user
+  hash, migration records, package tables, and API login, then races two workers
+  to consume a signed initial-password invitation. Assertions require exactly
+  one successful attempt, an active user with the expected usable password,
+  no remaining pending invitation, and exactly one matching success audit
+  event. Each test drops only its UUID-named database in `finally`; GitHub
+  Actions removed the two labeled ephemeral service containers at job end.
+- The workflow uses `ubuntu-24.04`, exact PostgreSQL/MariaDB patch tags, pinned
+  checkout/setup-python action commit SHAs, Python 3.12, and pinned DB drivers.
+  It uses only ephemeral test credentials and generated service databases; no
+  repository secrets or external database endpoints are configured.
+- These results verify consumer upgrade and invitation concurrency on
+  disposable PostgreSQL and MariaDB. They do not verify an existing production
+  database upgrade, the production `mysqlclient` path (MariaDB used PyMySQL),
+  provider hosting, production Redis TLS/topology, proxy behavior, storage ACLs,
+  or WebSocket hosting. The DiD Official Website result remains separate,
+  user-reported consumer evidence: **61 passed, 0 skipped** on a fresh
+  disposable MySQL database using the wheel from `120eca0`; it did not exercise
+  package invitation concurrency or an existing-data upgrade.
 
 ## Current verification (2026-12-03)
 

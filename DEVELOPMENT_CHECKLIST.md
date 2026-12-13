@@ -18,12 +18,12 @@ they make the remaining boundary clearer.
 | Current 1.1.0 package and release state | Implemented and tested locally; unpublished | `pyproject.toml` and packaged entry points identify `1.1.0`; this branch is under review. No 1.1.0 tag, GitHub release, merge, deployment, or PyPI upload has occurred. |
 | 1.1.0 review artifacts and installed contents | Implemented and tested locally; unpublished | Fresh wheel/sdist built from the final review commit at `/tmp/did-djcore-1.1.0-runner-review-20261213/`; strict Twine checks pass. Wheel/sdist contain migration 0003, templates, static files, API/session examples, and human/AI docs, with no bytecode, cache, or SQLite files. Artifact-aware docs checks: 11 passed, 0 skipped. Clean target install passed `pip check`; installed docs were located without importing DID-DJCore or Django settings; both examples passed Django checks, migrations, and WSGI/ASGI imports. Exact artifact sizes and SHA-256 hashes are recorded in PR #1. |
 | Independent public registration and activation-resend controls | Implemented, tested, and scope documented | `AUTH_PUBLIC_REGISTRATION_ENABLED` gates package session and API registration. `AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED` gates only the package browser/session resend form and does not affect consumer-defined API routes. API/hybrid consumers must implement their own endpoint, apply network plus normalized-identifier limits (shared Redis for multiple workers), and return a neutral response. `README-HYBRID.md`, `README-API.md`, `AI agent docs/AUTH-HYBRID.md`, and the authoritative configuration table describe these boundaries. |
-| Application-owned initial-password invitation | Implemented and tested locally; database/provider concurrency verification pending | `send_initial_password_setup()` requires a saved, inactive user with an unusable password. Session/API invitation completion is purpose-separated, expires, validates passwords, locks user and pending-invitation rows, activates once, and rejects replay. The opt-in PostgreSQL/MariaDB test asserts exactly one concurrent success, active user and expected password, invitation consumption, and exactly one success audit event. It could not run here: Docker VFS had 79 MB free and failed creating PostgreSQL even when about 423 MB was free; no alternate runner or CI is executable from this task. Exact prerequisites and commands are in `did_djcore/guided_docs/HOSTING.md`; each engine runs the old-consumer upgrade and concurrency checks on one uniquely named disposable database, then drops only that database. Custom role, tenant, duplicate-invite, and email-verification policies remain the consumer's responsibility. |
+| Application-owned initial-password invitation | Implemented and tested on disposable PostgreSQL/MariaDB; production concurrency unverified | `send_initial_password_setup()` requires a saved, inactive user with an unusable password. Actions run [49113878357](https://github.com/Dedicated-IT-Developers/did_djcore/actions/runs/49113878357) passed the consumer-upgrade and two-worker invitation race on PostgreSQL 16.16/psycopg 3.3.9 and MariaDB 11.8.10/PyMySQL 1.2.4. Assertions require exactly one success, active user with expected password, consumed invitation, and exactly one matching success audit event. Each test drops only its generated database; Actions tears down its labeled service. Production database behavior, mysqlclient, and provider behavior remain unverified. |
 | Authentication URL secrets in package audit records | Implemented and tested | `did_djcore/auth/audit.py` redacts uid/token segments for activation, reset, and invitation route families; `tests/test_audit.py` checks the path and emitted records. Proxy, web-server, and external access-log handling remains deployment-specific. |
 | Session/JWT hybrid workflow guidance | Implemented and documentation-checked | `README-HYBRID.md` and `AI agent docs/AUTH-HYBRID.md` describe the package's JWT-only API, session CSRF boundary, route controls, and project-owned authorization. Installed-wheel/example verification is recorded in the current handoff. |
 | Preserve package rename and original Django app/migration label | Implemented and tested | `did_djcore/migrations/`; `tests/test_consumer_upgrade.py` migrates a disposable old-package consumer and checks migration records. |
-| 1.1.0 migration on disposable PostgreSQL/MariaDB | Migration tested previously; new concurrency test not fully verified | The old consumer upgrade test previously passed on PostgreSQL 16.16/psycopg 3.3.9 and MariaDB 11.8.10/PyMySQL, preserving the old hash/pending activation data and applying migration `0003`. The current rerun failed before PostgreSQL container startup at Docker VFS rootfs creation (`.../usr/share/locale/zh_TW: no space left on device`); MariaDB was not attempted afterward. The new audit-state concurrency assertions remain unexecuted on both engines. |
-| Upgrade legacy consumer data, passwords, and auth behavior | Implemented and tested locally; production database migration remains unverified | Disposable old `origin/main` API sample upgrade verifies password hash, authentication, package table, and API login. Fresh PostgreSQL 16.16 and MariaDB 11.8.10 containers passed the opt-in consumer-upgrade test with unique database creation/cleanup, localhost-only URLs, explicit acknowledgement, and labeled-container verification. |
+| 1.1.0 migration and invitation concurrency on disposable PostgreSQL/MariaDB | Implemented and tested in GitHub Actions; production database migration remains unverified | Workflow run 49113878357 passed `tests/test_disposable_database_migration.py` on PostgreSQL 16.16/psycopg 3.3.9 and MariaDB 11.8.10/PyMySQL 1.2.4 (**1 passed, 1 deselected** per job). It covers legacy `origin/main` consumer upgrade, preserved hash and migration records, package tables, API login, and the two-worker one-success invitation race with final user/invitation/audit assertions. The earlier local Docker `ENOSPC` attempt is superseded for disposable CI coverage; existing-production-data migration remains unverified. |
+| Upgrade legacy consumer data, passwords, and auth behavior | Implemented and tested in disposable CI; production database migration remains unverified | The successful Actions run uses a uniquely generated database on a newly created service container, verifies the old password hash, migration records, package tables, and API login, then exercises invitation consumption. Each generated database is dropped in `finally`; GitHub tears down the labeled container. The separate DiD Official Website report remains user-reported: 61 passed on a fresh disposable MySQL DB with the wheel from `120eca0`; it does not verify an existing-data upgrade. |
 | `DATABASE_URL` precedence and connection options | Implemented and tested locally; production mysqlclient/provider compatibility pending | `settings/builder.py` parses SQLite/PostgreSQL/MySQL URLs; explicit `DB_*` values override URL components; PostgreSQL `sslmode`, MySQL CA/cert/key/charset, and connect timeout are mapped. Disposable PostgreSQL 16.16 with psycopg 3.3.9 and MariaDB 11.8.10 with PyMySQL shim exercised the paths. `mysqlclient` could not build because native development libraries were unavailable. |
 | Replace deprecated email settings with `MAILERS` | Implemented and tested | `did_djcore/settings/builder.py`, mailer regression test, and `tests/test_hosting_config.py`; no deprecation warnings in the local suite. |
 | Secure settings, HTTPS, cookies, HSTS, hosts, SMTP, and fail-closed Redis | Implemented and locally tested | `did_djcore/checks.py`, production settings subprocess check, and example `manage.py check --deploy` history. Provider secrets, TLS termination, and real service behavior remain unverified. |
@@ -78,11 +78,11 @@ Current verification on branch `work` (reviewed 2026-12-13):
   images were left untouched. The task-created isolated wheel-test venv and
   the failed run's `/tmp/pytest-of-agent/pytest-100` directory were also
   removed as reproducible temporary data.
-- PostgreSQL rerun could not create its labeled disposable container. Docker
+- The earlier local PostgreSQL rerun could not create its labeled disposable container. Docker
   returned `mkdir .../vfs/dir/c92d05491a5bd4094c2b7f18bef7b7de18f120ce5799334349eab0422fa24972-init/usr/share/locale/zh_TW:
   no space left on device`. The affected workspace overlay is 7.9 GB total;
   after cleanup it remained 99% used with about 83 MB free. No database
-  container started, and MariaDB was not attempted. No unrelated database,
+  container started, and MariaDB was not attempted locally. No unrelated database,
   volume, image, or user file was removed.
 - Runner/service inventory rechecked 2026-12-13: the connected environment
   has 79 MB free on `/`; Docker 29.9.2/VFS has cached PostgreSQL 16 and
@@ -91,17 +91,28 @@ Current verification on branch `work` (reviewed 2026-12-13):
   failed at about 423 MB free, so the current disk cannot safely host the
   test containers. Saved `did_djcore` and website cloud configurations are
   marked runnable but are not active runtimes and cannot be started/selected
-  through this task's tools. No `.github` workflow exists and GitHub has no
-  runs for the reviewed commit. No image, volume, or database data was
-  removed or modified.
-- The concurrency integration test now verifies one successful completion,
+  through this task's tools. GitHub Actions policy endpoints were not visible
+  to the connected app (403), but the workflow run below confirms execution.
+  No image, volume, or database data was removed or modified.
+- The concurrency integration test verifies one successful completion,
   the expected usable password and active user, deletion of the invitation,
   and one success audit event associated with that user. These database
-  assertions remain unverified until a disposable PostgreSQL and MariaDB
-  environment with enough Docker storage is available. Exact per-engine
+  assertions ran successfully against disposable PostgreSQL and MariaDB in
+  GitHub Actions. Exact per-engine
   prerequisites and commands are in `did_djcore/guided_docs/HOSTING.md`;
   `-k postgres` and `-k mysql` each run the old-consumer upgrade and invitation
-  race against a newly created, uniquely named local database.
+  race against a newly created, uniquely named disposable database. The added
+  GitHub Actions workflow is `.github/workflows/disposable-db-integration.yml`.
+- GitHub Actions run 49113878357 on commit `4386dc8fd4e6131c365627c1c43d57929e68ff17`:
+  PostgreSQL 16.16/psycopg 3.3.9 ran
+  `python -m pytest -q -rs tests/test_disposable_database_migration.py -k postgres`
+  (**1 passed, 1 deselected**); MariaDB
+  11.8.10-MariaDB-ubu2404/PyMySQL 1.2.4 ran
+  `python -m pytest -q -rs tests/test_disposable_database_migration.py -k mysql`
+  (**1 passed, 1 deselected**). Both include the legacy consumer upgrade, API
+  login, and one-success invitation/user/invitation/audit assertions. This is
+  disposable service evidence only; production data/provider checks remain
+  unverified.
 - Production Redis, provider deployments, proxy/header sanitization, storage
   ACLs, mysqlclient production connectivity, and production database
   migrations remain unverified. No production endpoint was contacted.
