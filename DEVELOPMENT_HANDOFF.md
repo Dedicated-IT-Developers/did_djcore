@@ -1598,3 +1598,17 @@ candidate hashes in this handoff:
 
 Only documentation changed since the previous full exact-sdist suite run; source and
 tests are unchanged. Do not infer a fresh full-suite run from this package-doc check.
+
+### Latest PR-head CI status after paired-pilot evidence (2026-12-21)
+
+Feature head at this check: `c8a085b4e065c72ec38975b223d264fbabbff7b6` on
+`feature/1.2.0-configuration-foundation`; PR #2 remains draft and open. GitHub Actions
+run 6 (`50816118107`) completed successfully:
+
+- PostgreSQL 16.16: **1 passed, 1 deselected** (other DB backend).
+- MariaDB 11.8.10: **1 passed, 1 deselected** (other DB backend).
+- Redis 7.4.2: **19 passed**.
+
+This run is on the paired-pilot evidence commit; no package source or workflow changed
+in that commit. The PR description now includes run 6 and the latest candidate artifact
+hashes. Local consumer pilot limitations and no-release assessment remain unchanged.
