@@ -416,7 +416,9 @@ def test_session_register_network_limit_covers_100_distinct_users(monkeypatch):
                 "email": f"limit-user-{index}@example.com",
                 "password": "wrong-password",
             },
-            "10/m",
+            # Keep this burst test deterministic even if password hashing and
+            # the full suite cross a wall-clock minute boundary.
+            "10/h",
             "1000/min",
             10,
         ),
@@ -428,7 +430,9 @@ def test_session_register_network_limit_covers_100_distinct_users(monkeypatch):
                 "last_name": "User",
                 "password": "A-long-test-password-123!",
             },
-            "5/m",
+            # Registration hashes a real password; avoid crossing the fixed
+            # minute boundary while the 100-request integration test runs.
+            "5/h",
             "1000/min",
             5,
         ),

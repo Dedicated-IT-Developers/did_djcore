@@ -15,6 +15,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.utils import get_md5_hash_password
 from rest_framework_simplejwt.views import TokenRefreshView
 
+from .extensions import login_mode, registration_form
 from .audit import audit
 from .config import (
     registration_role_choices,
@@ -69,6 +70,11 @@ def api_exception_handler(exc, context):
 
 
 class LoginSerializer(serializers.Serializer):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if login_mode() == "email_or_username":
+            self.fields["email"] = serializers.CharField(max_length=254)
+
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True)
 
@@ -81,6 +87,8 @@ class RegisterSerializer(serializers.Serializer):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if registration_form() is not None:
+            self.fields["registration_fields"] = serializers.JSONField(required=False, write_only=True)
         if registration_roles_enabled():
             self.fields[registration_role_field()] = serializers.ChoiceField(
                 choices=registration_role_choices()
@@ -119,7 +127,10 @@ class RevocationAwareTokenRefreshSerializer(TokenRefreshSerializer):
         except user_model.DoesNotExist as exc:
             raise AuthenticationFailed("No active account found for the given token.") from exc
 
-        if api_settings.CHECK_REVOKE_TOKEN:
+        from .lifecycle import enabled, restricted
+        if enabled() and (not user.is_active or restricted(user)):
+            raise AuthenticationFailed("Account recovery required.")
+        if api_settings.CHECK_REVOKE_TOKEN or enabled():
             claim = refresh.payload.get(api_settings.REVOKE_TOKEN_CLAIM)
             if claim != get_md5_hash_password(user.password):
                 raise AuthenticationFailed("Token has been revoked.")

@@ -35,7 +35,7 @@ def env_bool(name: str, default: bool = False) -> bool:
         return True
     if value in FALSE_VALUES:
         return False
-    raise ValueError(f"{name} must be a boolean value, got {value!r}.")
+    raise ValueError(f"{name} must be a boolean value (true/false, yes/no, on/off, 1/0).")
 
 
 def env_int(name: str, default: int) -> int:
@@ -44,8 +44,8 @@ def env_int(name: str, default: int) -> int:
         return default
     try:
         return int(value)
-    except (TypeError, ValueError) as exc:
-        raise ValueError(f"{name} must be an integer, got {value!r}.") from exc
+    except (TypeError, ValueError):
+        raise ValueError(f"{name} must be an integer.") from None
 
 
 def env_list(name: str, default: Iterable[str] | None = None) -> list[str]:

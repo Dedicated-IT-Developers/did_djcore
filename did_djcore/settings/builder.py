@@ -34,7 +34,7 @@ def _staticfiles_backend() -> str:
 
 def _secret_key() -> str:
     value = os.getenv("SECRET_KEY")
-    if value:
+    if value and (not IS_PROD or value.strip()):
         return value
     if IS_PROD:
         raise RuntimeError(
@@ -46,7 +46,12 @@ def _secret_key() -> str:
 
 def _database(base_dir: Path) -> dict:
     database_url = env("DATABASE_URL")
-    parsed = urlsplit(database_url) if database_url else None
+    try:
+        parsed = urlsplit(database_url) if database_url else None
+        if parsed:
+            parsed.port  # Validate without including credentials in errors.
+    except ValueError:
+        raise ValueError("DATABASE_URL has an invalid host or port; use a valid database URL.") from None
     query = parse_qs(parsed.query, keep_blank_values=True) if parsed else {}
     if parsed and parsed.scheme in {"sqlite", "sqlite3"}:
         url_engine, url_name = "django.db.backends.sqlite3", unquote(parsed.path or "").lstrip("/") or ":memory:"
@@ -92,8 +97,8 @@ def _database(base_dir: Path) -> dict:
     if connect_timeout:
         try:
             options["connect_timeout"] = int(connect_timeout)
-        except ValueError as exc:
-            raise ValueError("DB_CONNECT_TIMEOUT must be an integer.") from exc
+        except ValueError:
+            raise ValueError("DB_CONNECT_TIMEOUT must be an integer.") from None
     if engine.endswith("mysql"):
         charset = env("DB_CHARSET", (query.get("charset") or [None])[0])
         if charset:
@@ -216,12 +221,12 @@ def _validate_csp_source(source: str) -> str:
         if parsed.scheme not in {"http", "https", "ws", "wss"} or not parsed.netloc or parsed.path or parsed.query or parsed.fragment:
             raise ValueError
         normalized = normalize_origin(source if parsed.scheme in {"http", "https"} else f"{'https' if parsed.scheme == 'wss' else 'http'}://{source.split('://', 1)[1]}")
-    except ValueError as exc:
-        raise ValueError(f"Invalid CSP source expression: {source!r}.") from exc
+    except ValueError:
+        raise ValueError("Invalid CSP source expression; use an explicit safe origin.") from None
     if parsed.scheme in {"ws", "wss"}:
         normalized = f"{parsed.scheme}://{normalized.split('://', 1)[1]}"
     if not normalized:
-        raise ValueError(f"Invalid CSP source expression: {source!r}.")
+        raise ValueError("Invalid CSP source expression; use an explicit safe origin.")
     return normalized
 
 
@@ -232,6 +237,8 @@ _CSP_SCHEME_DIRECTIVES = {
 
 
 def _validate_csp_addition(directive: str, source: str) -> str:
+    if not isinstance(source, str):
+        raise ValueError("CSP sources must be strings.")
     # WebAssembly can be enabled without allowing JavaScript eval().
     if source.strip() == "'wasm-unsafe-eval'":
         if directive != "script-src":
@@ -255,8 +262,8 @@ def _trusted_proxy_cidrs() -> list[str]:
     for value in values:
         try:
             network = ipaddress.ip_network(value, strict=False)
-        except ValueError as exc:
-            raise ValueError(f"Invalid trusted proxy CIDR: {value!r}.") from exc
+        except ValueError:
+            raise ValueError("Invalid trusted proxy CIDR; use an explicit IP network.") from None
         if network.prefixlen == 0:
             raise ValueError("Trusted proxy CIDRs must not trust the entire IPv4 or IPv6 range.")
         result.append(str(network))
@@ -296,8 +303,8 @@ def _csp_env_sources(encoded: str) -> list[str]:
     """Parse comma- or whitespace-separated CSP sources from an environment value."""
     try:
         values = shlex.split(str(encoded).replace(",", " "))
-    except ValueError as exc:
-        raise ValueError("CSP source environment values contain invalid quoting.") from exc
+    except ValueError:
+        raise ValueError("CSP source environment values contain invalid quoting.") from None
     keyword_names = {"self", "none", "wasm-unsafe-eval"}
     return [f"'{value}'" if value in keyword_names else value for value in values]
 
@@ -308,8 +315,8 @@ def _csp_additions(overrides: dict | None = None) -> dict[str, list[str]]:
     if encoded:
         try:
             raw.update(json.loads(encoded))
-        except (TypeError, ValueError) as exc:
-            raise ValueError("CORE_CSP_ADDITIONS must be a JSON directive-to-sources mapping.") from exc
+        except (TypeError, ValueError):
+            raise ValueError("CORE_CSP_ADDITIONS must be a JSON directive-to-sources mapping.") from None
     for directive in _CSP_EXTENSION_DIRECTIVES:
         name = f"CORE_CSP_{directive.upper().replace('-', '_')}"
         encoded_values = env(name, "")
@@ -371,7 +378,7 @@ def _public_origin() -> str:
 
 
 def _logging(base_dir: Path) -> dict:
-    return {
+    result = {
         "LOGGING": {
             "version": 1,
             "disable_existing_loggers": False,
@@ -403,6 +410,9 @@ def _logging(base_dir: Path) -> dict:
             },
         }
     }
+    from ..observability import configure_logging
+    result["LOGGING"] = configure_logging(result["LOGGING"], base_dir)
+    return result
 
 
 def build_settings(overrides: dict | None = None) -> dict:
@@ -523,6 +533,8 @@ def build_settings(overrides: dict | None = None) -> dict:
         "AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED": env_bool("AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED", True),
         "AUTH_RESET_SECONDS": env_int("AUTH_RESET_SECONDS", 3600),
         "PUBLIC_ORIGIN": public_origin,
+        "RATE_LIMIT_WINDOW_MODE": env("CORE_RATE_LIMIT_WINDOW_MODE", "fixed"),
+        "API_RATE_LIMIT_WINDOW_MODE": env("API_RATE_LIMIT_WINDOW_MODE", "sliding"),
         "AUTH_LOGIN_RATE": env("AUTH_LOGIN_RATE", "10/m"),
         "AUTH_LOGIN_IDENTIFIER_RATE": env("AUTH_LOGIN_IDENTIFIER_RATE", "20/m"),
         "AUTH_REGISTER_RATE": env("AUTH_REGISTER_RATE", "5/m"),
@@ -557,7 +569,7 @@ def build_settings(overrides: dict | None = None) -> dict:
         "TRUSTED_PROXY_CIDRS": trusted_proxy_cidrs,
         "REQUIRE_EXACT_HOSTS": env_bool("CORE_REQUIRE_EXACT_HOSTS", IS_PROD),
     })
-    # Session limiters parse these at request time; reject invalid deployment
+    # Package limiters parse these at request time; reject invalid deployment
     # configuration during settings construction instead of failing open later.
     from ..auth.rate_limit import parse_rate
     for key in (
@@ -568,8 +580,12 @@ def build_settings(overrides: dict | None = None) -> dict:
         "AUTH_PASSWORD_RESET_RATE",
         "AUTH_PASSWORD_CHANGE_RATE",
         "AUTH_ACTIVATION_RESEND_RATE",
+        "AUTH_INVITATION_NETWORK_RATE",
     ):
-        parse_rate(core_config[key])
+        try:
+            parse_rate(core_config[key])
+        except ValueError:
+            raise ValueError(f"{key} must use a count from 1 to 2147483647 and 1s..365d duration, for example 10/m or 5/10m.") from None
 
     csp_additions = _csp_additions(overrides)
     config = {
@@ -669,6 +685,27 @@ def build_settings(overrides: dict | None = None) -> dict:
     config["INSTALLED_APPS"] = list(config["INSTALLED_APPS"])
     config["MIDDLEWARE"] = list(config["MIDDLEWARE"])
 
+    from ..config.validation import rate_configuration_checks
+    rate_errors = rate_configuration_checks(config)
+    if rate_errors:
+        raise ValueError("; ".join(item.msg for item in rate_errors))
+    config.setdefault("CORE_ACCOUNT_LIFECYCLE_ENABLED", env_bool("CORE_ACCOUNT_LIFECYCLE_ENABLED", False))
+    config.setdefault("CORE_PASSWORD_CHANGE_FIELD", env("CORE_PASSWORD_CHANGE_FIELD", ""))
+    if config["CORE_ACCOUNT_LIFECYCLE_ENABLED"]:
+        config["MIDDLEWARE"].append("did_djcore.auth.lifecycle.PasswordLifecycleMiddleware")
+        if api_enabled:
+            config["REST_FRAMEWORK"]["DEFAULT_AUTHENTICATION_CLASSES"] = tuple(
+                "did_djcore.auth.lifecycle_authentication.LifecycleJWTAuthentication"
+                if item == "rest_framework_simplejwt.authentication.JWTAuthentication" else item
+                for item in config["REST_FRAMEWORK"]["DEFAULT_AUTHENTICATION_CLASSES"]
+            )
+    config.setdefault("CORE_RATE_LIMIT_LOG_EVENTS", env_bool("CORE_RATE_LIMIT_LOG_EVENTS", False))
+    config.setdefault("CORE_REQUEST_ID_ENABLED", env_bool("CORE_REQUEST_ID_ENABLED", False))
+    if config["CORE_REQUEST_ID_ENABLED"]:
+        correlation_middleware = "did_djcore.observability.RequestIDMiddleware"
+        config["MIDDLEWARE"] = [correlation_middleware, *(
+            item for item in config["MIDDLEWARE"] if item != correlation_middleware
+        )]
     return config
 
 

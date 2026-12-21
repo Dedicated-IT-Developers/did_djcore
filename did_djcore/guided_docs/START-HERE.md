@@ -1,4 +1,4 @@
-# DID-DJCore 1.1.0: unified guide (under review)
+# DID-DJCore 1.1.0 baseline and 1.2.0 candidate guide
 
 Start with this guide for both authentication modes. The reference manuals remain available as README.md, README-API.md, README-SESSION.md, and README-HYBRID.md.
 
@@ -32,6 +32,10 @@ For pre-created users, `did_djcore.auth.services.send_initial_password_setup()` 
 
 Copy the example to a writable directory, install the corresponding package extras, then run `python manage.py migrate`, `python manage.py createsuperuser`, and `python manage.py runserver` from that example directory. The included `.env` values are for local development only.
 
+## Feature inventory
+
+See [FEATURE-INVENTORY.md](FEATURE-INVENTORY.md) for the released 1.1.0 versus unreleased 1.2.0 boundary and verification status.
+
 ## Agent instructions
 
 Read `AI agent docs/INDEX.md` and this guide first. Read the appropriate API, session, or hybrid reference before changing authentication. Do not duplicate shared settings in consumer projects. Verify changes with migrations, system checks and application tests.
@@ -55,3 +59,44 @@ On Linux use a directory outside document roots, restrict its owner and ACLs (ty
 ## Development changes: shared networks
 
 `AUTH_LOGIN_RATE` and `AUTH_REGISTER_RATE` are network budgets. `AUTH_LOGIN_IDENTIFIER_RATE` and `AUTH_REGISTER_IDENTIFIER_RATE` apply separately to a normalized email across IPs. Cache keys use a keyed digest. API endpoints also apply `API_LOGIN_RATE` and `API_REGISTER_RATE`, so set both layers appropriately for the expected shared network. The restrictive default and optional 100-user classroom profile are documented in `CONFIGURATION.md`; the classroom profile is not a capacity guarantee. Existing `.env` values override the defaults. Local Redis concurrency, cross-IP limits, and full request flows are covered by the repository tests; verify provider-specific Redis behavior in staging.
+
+## Candidate 1.2.0 additions (unreleased)
+
+Read [FOUNDATION.md](FOUNDATION.md) for public configuration APIs, override precedence, security diagnostics and upgrade impact. Package maintainers use repository docs/MAINTAINERS.md; this directory is for consumers.
+
+## Candidate 1.2.0 authentication extensions (unreleased)
+
+See [AUTH-EXTENSIONS.md](AUTH-EXTENSIONS.md) for CORE_REGISTRATION_FORM,
+CORE_PASSWORD_TRANSACTION_HOOKS, CORE_PASSWORD_COMMIT_HOOKS and
+CORE_AUTH_LOGIN_MODE. Defaults remain email login and no extensions. Session
+extra fields use registration- prefixes; API uses registration_fields JSON.
+Callbacks receive only event IDs, user IDs, operation and database alias.
+No general forced-password-change or broad revocation service is included.
+
+## Candidate 1.2.0 rate windows (unreleased)
+
+See [Rate limiting](RATE-LIMITING.md) for explicit durations, independent package
+and DRF window selectors, shared-network examples, fail-closed Redis requirements
+and the DRF HMAC-key upgrade/reset notice. Fixed package windows and sliding DRF
+windows remain defaults. Never assume stock DRF parses `5/10m`.
+
+## Candidate 1.2.0 lifecycle (unreleased)
+
+See [Account lifecycle](LIFECYCLE.md) for CORE_ACCOUNT_LIFECYCLE_ENABLED (false),
+CORE_PASSWORD_CHANGE_FIELD (empty), transactional restriction clearing, supported
+authentication classes, destructive credential revocation and recovery. Existing
+activation/setup links must be reissued when opting in. No package migration.
+
+
+## Candidate 1.2.0 logging and correlation (unreleased)
+
+See [logging and observability](LOGGING.md) for CORE_LOG_FORMAT (text default),
+CORE_REQUEST_ID_ENABLED (false), CORE_RATE_LIMIT_LOG_EVENTS (false), and optional
+CORE_LOG_FILE / CORE_LOG_MAX_BYTES / CORE_LOG_BACKUP_COUNT. Existing console/security
+JSON defaults remain. Correlation runs before proxy normalization; never trust
+forwarded client IDs unless the trusted upstream overwrites them. File rotation is
+single-process only. Package audit is best effort, credential-redacted and does not
+write an audit database. Health endpoints and durable DB audit storage are deferred.
+
+
+**Version boundary:** the published 1.1.0 wheel/sdist are unchanged. The configuration, extension, rate-window, lifecycle and observability sections above describe unreleased 1.2.0 working-tree additions; consult the installed 1.1.0 docs for the released contract.

@@ -36,3 +36,32 @@ private-media object authorization, and production secret handling. Never
 invent settings or package APIs; check the installed version's documentation
 and implementation. Test migrations, system checks, authentication,
 authorization, and the affected feature before reporting completion.
+
+## Unreleased Phase 3 rate windows
+
+See [Rate limiting](RATE-LIMITING.md) for explicit durations, independent package
+and DRF window selectors, shared-network examples, fail-closed Redis requirements
+and the DRF HMAC-key upgrade/reset notice. Fixed package windows and sliding DRF
+windows remain defaults. Never assume stock DRF parses `5/10m`.
+
+## Unreleased Phase 4 lifecycle
+
+See [Account lifecycle](LIFECYCLE.md) for CORE_ACCOUNT_LIFECYCLE_ENABLED (false),
+CORE_PASSWORD_CHANGE_FIELD (empty), transactional restriction clearing, supported
+authentication classes, destructive credential revocation and recovery. Existing
+activation/setup links must be reissued when opting in. No package migration.
+
+
+## Phase 5 logging and correlation (unreleased)
+
+See [logging and observability](LOGGING.md) for CORE_LOG_FORMAT (text default),
+CORE_REQUEST_ID_ENABLED (false), CORE_RATE_LIMIT_LOG_EVENTS (false), and optional
+CORE_LOG_FILE / CORE_LOG_MAX_BYTES / CORE_LOG_BACKUP_COUNT. Existing console/security
+JSON defaults remain. Correlation runs before proxy normalization; never trust
+forwarded client IDs unless the trusted upstream overwrites them. File rotation is
+single-process only. Package audit is best effort, credential-redacted and does not
+write an audit database. Health endpoints and durable DB audit storage are deferred.
+
+
+See [performance methodology](PERFORMANCE.md) before tuning. No security-state cache,
+new consumer setting or reduced hashing/rate-limit/audit guarantee is introduced.

@@ -20,6 +20,8 @@ from .forms import (
     RegistrationForm,
     SetNewPasswordForm,
 )
+from .extensions import registration_form
+from .audit import audit
 from .rate_limit import consume, email_key, ip_key, rate_limit
 from .services import (
     activate_user,
@@ -44,13 +46,16 @@ def login_view(request):
     if request.method == "POST" and form.is_valid():
         user = authenticate_user(request, form.cleaned_data["email"], form.cleaned_data["password"])
         if user is None:
+            audit("login_failure", request)
             messages.error(request, "Invalid email or password.")
         elif not user.is_active:
+            audit("login_failure", request)
             # Keep login responses neutral so an attacker cannot enumerate
             # registered-but-inactive accounts.
             messages.error(request, "Invalid email or password.")
         else:
             login(request, user)
+            audit("login_success", request, user)
             role = role_of(user)
             target = role_redirects().get(str(role), core_config("CORE.LOGIN_REDIRECT_URL", "/"))
             return redirect(target)
@@ -76,6 +81,11 @@ def _public_auth_route(setting_name):
 @rate_limit(email_key("email"), lambda request: core_config("CORE.AUTH_REGISTER_IDENTIFIER_RATE", "5/h"), methods=["POST"])
 def register_view(request):
     form = RegistrationForm(request.POST or None)
+    email = request.POST.get("email", "").strip().lower()
+    extra_form = registration_form(email=email, prefix="registration")
+    if extra_form is not None and request.method == "POST":
+        extra_data = {"registration-" + name: request.POST.get("registration-" + name, "") for name in extra_form.fields}
+        extra_form = registration_form(extra_data, email=email, prefix="registration")
     if request.method == "POST" and form.is_valid():
         try:
             role = (
@@ -90,14 +100,15 @@ def register_view(request):
                 first_name=form.cleaned_data["first_name"],
                 last_name=form.cleaned_data["last_name"],
                 registration_role=role,
+                registration_fields={name: request.POST.get("registration-" + name, "") for name in extra_form.fields} if extra_form is not None else None,
             )
-        except ValueError as exc:
-            form.add_error(None, str(exc))
-            return render(request, "core_auth/register.html", {"form": form})
+        except (ValueError, ValidationError):
+            form.add_error(None, "Registration could not be completed. Check the supplied fields.")
+            return render(request, "core_auth/register.html", {"form": form, "registration_form": extra_form})
         messages.success(request, "If registration is accepted, check your email to activate your account.")
         return redirect("core_auth:verification_sent")
 
-    return render(request, "core_auth/register.html", {"form": form})
+    return render(request, "core_auth/register.html", {"form": form, "registration_form": extra_form})
 
 
 def verification_sent_view(request):
@@ -210,12 +221,16 @@ def password_reset_request_view(request):
 def password_reset_confirm_view(request, uidb64, token):
     form = SetNewPasswordForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        user = confirm_password_reset(
-            request=request,
-            uidb64=uidb64,
-            token=token,
-            password=form.cleaned_data["new_password"],
-        )
+        try:
+            user = confirm_password_reset(
+                request=request,
+                uidb64=uidb64,
+                token=token,
+                password=form.cleaned_data["new_password"],
+            )
+        except ValidationError:
+            form.add_error(None, "Password update could not be completed.")
+            return render(request, "core_auth/password_reset_confirm.html", {"form": form})
         if user is None:
             form.add_error(None, "This password reset link is invalid or expired.")
         else:
@@ -233,7 +248,11 @@ def password_reset_confirm_view(request, uidb64, token):
 def change_password_view(request):
     form = ChangePasswordForm(request.user, request.POST or None)
     if request.method == "POST" and form.is_valid():
-        change_password(request=request, user=request.user, password=form.cleaned_data["new_password"])
+        try:
+            change_password(request=request, user=request.user, password=form.cleaned_data["new_password"])
+        except ValidationError:
+            form.add_error(None, "Password update could not be completed.")
+            return render(request, "core_auth/change_password.html", {"form": form})
         logout(request)
         messages.success(request, "Password changed. Please sign in again.")
         return redirect("core_auth:login")

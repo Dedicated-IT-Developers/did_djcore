@@ -1,4 +1,6 @@
 .venv/
+.venv-phase1/
+*.egg-info/
 __pycache__/
 *.py[cod]
 .pytest_cache/

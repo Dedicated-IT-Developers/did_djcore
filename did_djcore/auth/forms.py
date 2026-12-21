@@ -7,6 +7,8 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
+from .extensions import login_mode
+
 from .config import registration_role_choices, registration_role_field, registration_roles_enabled
 
 
@@ -46,6 +48,11 @@ class RegistrationForm(UserCreationForm):
 
 
 class LoginForm(forms.Form):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if login_mode() == "email_or_username":
+            self.fields["email"] = forms.CharField(label=_("Username or email"), max_length=254)
+
     email = forms.EmailField(label=_("Email address"))
     password = forms.CharField(
         label=_("Password"),

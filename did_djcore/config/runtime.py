@@ -14,7 +14,7 @@ ENV = ALIASES.get(_raw, _raw)
 if ENV not in {"dev", "prod", "test"}:
     raise RuntimeError(
         "DJANGO_ENV must be one of: dev, prod, test. "
-        f"Received {_raw!r}."
+        "Use an explicit supported environment name."
     )
 
 IS_DEV = ENV == "dev"

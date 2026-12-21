@@ -6,6 +6,8 @@ import shutil
 import subprocess
 import sys
 import tarfile
+
+import pytest
 from pathlib import Path
 
 
@@ -44,6 +46,8 @@ def _run_consumer(consumer_root: Path, environment: dict[str, str], *arguments: 
 def test_consumer_project_upgrades_from_old_package_and_preserves_auth(tmp_path):
     """Exercise an old bundled consumer project, then upgrade its package in place."""
     repository = Path(__file__).resolve().parents[1]
+    if not (repository / ".git").exists():
+        pytest.skip("Git-baseline upgrade rehearsal requires a checkout; sdist deliberately excludes Git history")
     old_root = tmp_path / "old-package"
     archive = tmp_path / "old-package.tar"
     with archive.open("wb") as stream:

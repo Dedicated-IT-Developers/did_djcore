@@ -19,7 +19,7 @@ Copy the appropriate template from the installed package’s `did_djcore/guided_
 
 - `API-sample/.env` for local API/JWT development.
 - `SESSION-sample/.env` for local session/form development.
-- `CLMS-integration/.env.example` and `.env.production.example` for the CLMS integration.
+- `example_app-integration/.env.example` and `.env.production.example` for a generic integration profile.
 
 The package loads the project-root `.env` without overriding variables already provided by the process environment. Keep production secrets in a secret manager or an untracked deployment environment file.
 >

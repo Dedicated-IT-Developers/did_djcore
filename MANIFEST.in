@@ -6,3 +6,9 @@ include CHANGELOG.md
 include UPSTREAM_CHANGELOG.md
 recursive-include did_djcore *
 global-exclude *.py[cod]
+
+recursive-include tests *.py
+recursive-include docs *.md
+include AGENTS.md ROADMAP.md
+global-exclude *.sqlite3* *.db *.log .env .env.local .env.dev .env.prod .env.production
+prune .venv-phase1
