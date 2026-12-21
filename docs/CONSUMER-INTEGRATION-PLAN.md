@@ -83,3 +83,53 @@ locally (no YAML/actionlint tool) and it has not run for this unpushed candidate
 latest exact-sdist test run passed 243 with 22 skipped; source suite evidence after the
 guard changes is 240 passed/25 skipped. Artifact hashes and remaining CI gates are in
 `DEVELOPMENT_HANDOFF.md`.
+
+## Paired consumer pilot update (2026-12-21)
+
+The same sanitized website copy was duplicated into fresh per-version folders under
+ignored `.qa-artifacts-phase7/consumer-pilot-repeat`; each received a package wheel
+overlay and a distinct SQLite file. No `.env`, database file, or Git metadata was
+copied from either real checkout. Under published 1.1.0 and under candidate
+`1.2.0rc0+phase7.local`, package identity was confirmed, `manage.py check` was clean,
+fresh SQLite migrations succeeded, and `manage.py test config.tests` passed 8/8.
+
+For existing-data rehearsal, the 1.1.0 SQLite copy received synthetic account
+(email/verification and role fields), real Django password hash, pending password
+setup state, and an API-key row with synthetic hash/scopes. Candidate settings opened
+that exact disposable SQLite database; `migrate` reported no pending migrations and
+all seeded values/hashes remained valid. This is SQLite-only and does not represent
+real consumer records or a PostgreSQL/MySQL migration guarantee.
+
+Consumer A's settings explicitly require MySQL; no dedicated disposable MySQL service
+was available for the application pilot. Existing host services were not used. Thus its
+fresh/upgrade DB and application test runs are blocked. The neutral package suite
+covers session, JWT/API and hybrid routes; PR CI run 5 separately passed the package
+PostgreSQL (1 passed, 1 other-backend case deselected), MariaDB (1 passed, 1 other-
+backend case deselected), and Redis (19 passed) jobs. These are package integration
+results, not application-specific consumer results.
+
+Still not verified at consumer level: complete JWT/hybrid flows where applicable,
+roles/ownership/permission matrix, forced-change and invitation lifecycle, Redis rate
+limits and first-attempt windows, logging/redaction/request IDs through consumer
+middleware/proxies, and controlled paired performance. Test command durations are not
+reported as performance comparisons because warm-up and workload controls were not
+applied. This update does not make Phase 7 complete or authorize consumer upgrades.
+
+### Full consumer test-suite result
+
+The website full test suite was run against both package overlays in fresh copies,
+with a synthetic one-pixel `media/default-user.jpg` placed only in each QA copy because
+sanitization excludes the consumer's existing media assets. The first 1.1.0 attempt
+without that fixture failed exactly the existing fallback-file assertion; this was a
+missing sanitized test fixture, not a package issue. After adding the same synthetic
+fixture to both copies, published 1.1.0 and candidate each completed **84 tests: 83
+passed, 1 skipped**. The single skip is the consumer's MySQL-only schema assertion,
+which cannot run on SQLite. The candidate run also exercised session login, invitation,
+activation, password reset/change, and website permission tests from the consumer's
+existing test suite. Logs showed capability path segments redacted; this is observed
+output, not proof of every proxy/logging integration. No consumer code was modified.
+
+No meaningful paired performance comparison was produced. The sequential test suite
+wall times were not controlled benchmarks. Consumer A remains blocked by its required
+MySQL backend; no dedicated disposable database was available. Package CI results
+remain separate evidence only.

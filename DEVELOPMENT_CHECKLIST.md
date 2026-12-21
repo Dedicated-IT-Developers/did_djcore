@@ -280,5 +280,14 @@ No optimization retained; no release authorization.
 - [x] Rebuilt local candidate after test-guard/documentation changes; strict Twine and documentation/archive tests passed (14 passed), archive neutrality scan 0 hits, 79 bundled guided-doc files in each artifact. Latest SHA256 values are in `DEVELOPMENT_HANDOFF.md`.
 - [x] Exact extracted-sdist suite after test-guard changes: 243 passed, 22 skipped; source suite: 240 passed, 25 skipped.
 
+### Phase 7 paired consumer follow-up (2026-12-21)
+
+- [x] Repeated Website checks in fresh sanitized copies using separate published 1.1.0 and candidate overlays: package identity verified (1.1.0 vs `1.2.0rc0+phase7.local`), Django check clean, fresh disposable SQLite migrations passed, and existing `config.tests` passed 8/8 for each.
+- [x] Full Website suite rerun with the same synthetic `media/default-user.jpg` fixture in both isolated copies: **83 passed, 1 skipped each**. The single skip is the consumer's MySQL-only schema assertion. A first baseline attempt failed because sanitization had omitted that fixture; after adding only a synthetic asset, both artifacts passed.
+- [x] Existing-data SQLite rehearsal: 1.1.0 created a synthetic account with role/email-verification state, real password hash, pending password-setup record, and API-key hash/scopes. Candidate had no migrations pending and asserted all values preserved.
+- [x] Package-level neutral tests cover session, API/JWT and hybrid behavior; disposable GitHub CI run 5 passed PostgreSQL 1/1, MariaDB 1/1 and Redis 19/19 (each DB job deselected the other backend case).
+- [ ] LRMS compatibility is blocked: copied settings require MySQL and no dedicated disposable MySQL service was available for the consumer pilot. Existing/unidentified host services were not used.
+- [ ] Full consumer permission/ownership, invitation and forced-change matrix, Redis rate behavior in each app, logging/proxy integration, and controlled paired performance remain unverified. The SQLite test durations are not treated as performance evidence.
+
 Phase 7 is incomplete. 1.2.0 is not release-ready; no consumer pin, real DB,
 tag, release, commit, push or publication changed.

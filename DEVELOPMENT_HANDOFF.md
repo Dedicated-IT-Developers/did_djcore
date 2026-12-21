@@ -1508,7 +1508,7 @@ https://github.com/Dedicated-IT-Developers/did_djcore/pull/2 . It remains draft 
 unmerged. Remote `main` and peeled `v1.1.0` remain at
 `61f4e32a841bac297271beed9d8bdff6d8e3c1af`.
 
-First PR workflow run 4 (run ID `50800131977`) completed successfully for all jobs:
+PR workflow runs 4 (`50800131977`) and 5 (`50802902598`) both completed successfully for all jobs:
 
 - PostgreSQL 16.16: **1 passed, 1 deselected** (the MariaDB-parameterized case).
 - MariaDB 11.8.10: **1 passed, 1 deselected** (the PostgreSQL-parameterized case).
@@ -1522,3 +1522,79 @@ remain as documented above: this CI validates the disposable package DB/Redis te
 not consumer A/B application compatibility or production data.
 
 This CI result is for the code commit above. A follow-up documentation-only commit records the run evidence; the tested code and workflow are unchanged. Do not merge, mark ready, tag or release; consumer auth/security/performance pilots remain incomplete.
+
+### Phase 7 paired consumer pilot update (2026-12-21)
+
+Repeated the website pilot in fresh sanitized copies under ignored
+`.qa-artifacts-phase7/consumer-pilot-repeat` using the existing consumer Python
+runtime read-only and separate installed-wheel overlays. For each copy, no `.env`,
+production database, media or Git metadata was present/copied; each was forced to a
+separate explicit SQLite path under the QA folder.
+
+- Published wheel identity: 1.1.0; candidate identity: `1.2.0rc0+phase7.local`.
+  For both: Django check clean, fresh SQLite migration passed, and the consumer's
+  `config.tests` passed **8/8**.
+- Existing-data rehearsal: baseline 1.1.0 DB was seeded with a synthetic user, role and
+  email-verification state, a real Django password hash, pending password-setup row,
+  and API-key hash/scopes. Candidate `migrate` returned **No migrations to apply**;
+  candidate assertions confirmed each value/hash and password still valid.
+- No consumer app performance claim: these sequential `manage.py test` durations are
+  not controlled workloads and do not provide paired latency/throughput evidence.
+- Consumer A settings require MySQL. There is no dedicated disposable MySQL instance
+  available for this consumer pilot. Existing host MySQL/PostgreSQL/Redis services
+  remain untouched; Consumer A app checks, migration and tests are blocked on an
+  explicitly isolated MySQL service.
+- Session/JWT/hybrid and auth extension/lifecycle behaviors have package-level neutral
+  tests; PR run 5 passed package PostgreSQL (1 passed, 1 other-backend case deselected),
+  MariaDB (1 passed, 1 other-backend case deselected) and Redis (19 passed). Do not
+  describe these as full consumer application coverage. Roles/ownership, app invitation
+  and forced-change behavior, consumer Redis limits, log/proxy correlation, and
+  controlled paired performance remain open.
+
+Phase 7 remains incomplete. PR #2 stays draft. No consumer settings, dependencies,
+repositories, deployments or actual databases were modified. No release readiness or
+upgrade authorization is implied.
+
+### Phase 7 full website suite evidence (2026-12-21)
+
+In addition to the existing `config.tests` 8/8 pair, ran the full website test suite
+from each fresh sanitized copy with the published 1.1.0 overlay and candidate overlay.
+Each copy had its own explicit SQLite DB and the same synthetic one-pixel
+`media/default-user.jpg` at the path expected by the consumer's test. No `.env`, real
+media, actual DB, or source repository was changed.
+
+- 1.1.0: Django check clean; fresh migration passed; full suite **83 passed, 1 skipped
+  (84 total)**.
+- Candidate: Django check clean; fresh migration passed; full suite **83 passed, 1
+  skipped (84 total)**.
+- The single skip under each is the existing MySQL-only schema assertion, expected on
+  SQLite. The initial baseline full-suite attempt without the synthetic media fixture
+  failed only `test_profile_photo_fallback_uses_an_existing_local_media_file`; once the
+  identical synthetic file was supplied to both sanitized copies, both complete suites
+  passed. This was fixture omission from sanitization, not a package defect.
+- Candidate full suite exercised website session login, registration, invitation,
+  activation, password recovery, and permission tests. Test output showed setup/reset
+  capability URL segments redacted. It did not verify actual reverse-proxy request ID
+  propagation or consumer-specific Redis rate limits.
+- No paired performance result is claimed: suite durations were sequential and not
+  controlled benchmarks. Consumer A's settings hard-require MySQL and its consumer
+  pilot remains blocked absent a dedicated disposable service. Package PG/MariaDB/
+  Redis CI remains distinct from consumer-level evidence.
+
+No confirmed package defect was found; no code or workflow change was necessary.
+Phase 7 remains incomplete pending the MySQL consumer pilot and remaining consumer
+security/performance matrix.
+
+### Latest local candidate artifacts after pilot documentation update (2026-12-21)
+
+Rebuilt the local-only `1.2.0rc0+phase7.local` wheel and sdist after updating the
+consumer pilot evidence. Strict Twine passed; `tests/test_documentation.py` passed
+14/14 against the fresh archives; both archives contain 79 guided-doc files and the
+consumer-name scan reports zero hits. Latest SHA256 values supersede earlier local
+candidate hashes in this handoff:
+
+- Wheel: `0FA0B1CA4CE5D26614B182A5F2C76B799BBF0B99B181A2323E2D90AF8F44F45D`
+- Sdist: `7302B05688452503E4DB7E2C5863CE0989A91B1B3B9C767D02BD7FD948E9A058`
+
+Only documentation changed since the previous full exact-sdist suite run; source and
+tests are unchanged. Do not infer a fresh full-suite run from this package-doc check.
