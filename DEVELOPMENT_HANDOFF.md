@@ -1612,3 +1612,31 @@ run 6 (`50816118107`) completed successfully:
 This run is on the paired-pilot evidence commit; no package source or workflow changed
 in that commit. The PR description now includes run 6 and the latest candidate artifact
 hashes. Local consumer pilot limitations and no-release assessment remain unchanged.
+
+### LRMS disposable MySQL pilot blocker (2026-12-21)
+
+Rechecked only the container runtime, without probing database hosts or ports. The
+working tree was clean on `feature/1.2.0-configuration-foundation` at
+`8cf55f80b614378fc225d185086191d58661d497`; the published `v1.1.0` tag peels to
+`61f4e32a841bac297271beed9d8bdff6d8e3c1af`. Docker CLI is present, but `docker version`
+could not connect because `//./pipe/docker_engine` does not exist. No disposable
+MySQL service is available. The known Laragon service and all other existing local
+services remain untouched; do not probe or use them.
+
+To resume Consumer A safely, the operator must either start an isolated Docker Desktop
+daemon and make it available to this workspace, or provision a dedicated disposable
+MySQL container/service and provide its loopback-only host/port, database name, and
+short-lived test credentials through local environment variables (not chat, source,
+PR, or repository secrets). Use a fresh synthetic schema, never a working database.
+The service must be identifiable as disposable and must not reuse an existing Laragon
+container, schema, volume, or credentials. Confirm the exact MySQL version against
+the sanitized consumer's supported configuration before starting it. Only after
+identity is confirmed, create separate fresh and existing-data synthetic databases,
+then rerun paired 1.1.0/candidate checks, migrations, application tests, security
+cases and controlled performance workloads. Stop only that verified disposable
+service afterward.
+
+No LRMS database command was run in this continuation. Consumer A remains blocked,
+with no confirmed package defect. Candidate package CI remains green from PR run #7;
+website evidence remains as recorded above. Phase 7 and release readiness are still
+blocked. PR #2 remains draft and unmerged.
