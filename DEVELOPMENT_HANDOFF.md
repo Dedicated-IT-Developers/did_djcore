@@ -1497,4 +1497,28 @@ Workflow `.github/workflows/disposable-db-integration.yml` was inspected. It is 
 
 Consumer pilots remain partial: Consumer B paired session-focused SQLite checks passed 8/8 for each package; synthetic user/setup/API-key rows survived an SQLite 1.1.0-to-candidate migration. This is not PostgreSQL/MySQL existing-data evidence or a JWT/hybrid/authorization/revocation/logging/rate/performance matrix. Consumer A is blocked at an unverified MySQL responder. No local database/Redis service was connected to or stopped; do not repeat probes against identified host services.
 
-Next: do not claim release readiness. If CI requires remote state, request authorization before push/PR. Exact proposed branch is `feature/1.2.0-configuration-foundation`; proposed contents are complete uncommitted Phase 1–7 source/docs/tests plus the read-only disposable-services workflow and guards. No commit exists. Then complete all three CI service jobs and paired Consumer A/B auth/security matrix using disposable services. Consumers remain pinned to published 1.1.0.
+Next: do not claim release readiness. If CI requires remote state, request authorization before push/PR. Exact proposed branch is `feature/1.2.0-configuration-foundation`; proposed contents are complete Phase 1 through 7 source/docs/tests plus the read-only disposable-services workflow and guards. The code is committed and pushed; the paired Consumer A/B auth/security matrix still requires disposable services. Consumers remain pinned to published 1.1.0.
+
+### GitHub CI verification and draft PR (2026-12-21)
+
+Authorized development commit: `6c3f491b792237f7079e6bb342e2c9b6829cc2bc`
+(`Add 1.2.0 configuration and auth foundations`). Pushed without force to
+`origin/feature/1.2.0-configuration-foundation`. Draft PR #2 targets `main`:
+https://github.com/Dedicated-IT-Developers/did_djcore/pull/2 . It remains draft and
+unmerged. Remote `main` and peeled `v1.1.0` remain at
+`61f4e32a841bac297271beed9d8bdff6d8e3c1af`.
+
+First PR workflow run 4 (run ID `50800131977`) completed successfully for all jobs:
+
+- PostgreSQL 16.16: **1 passed, 1 deselected** (the MariaDB-parameterized case).
+- MariaDB 11.8.10: **1 passed, 1 deselected** (the PostgreSQL-parameterized case).
+- Redis 7.4.2: **19 passed** (Redis integration and authentication-flow tests).
+
+The three disposable service containers initialized and were stopped by Actions. The
+successful run also confirms GitHub parsed and executed the workflow YAML. MariaDB
+logged an `io_uring` permission warning and fell back to `libaio`; the test job passed.
+No repository secrets were used. Local service limitations and consumer pilot gaps
+remain as documented above: this CI validates the disposable package DB/Redis tests,
+not consumer A/B application compatibility or production data.
+
+This CI result is for the code commit above. A follow-up documentation-only commit records the run evidence; the tested code and workflow are unchanged. Do not merge, mark ready, tag or release; consumer auth/security/performance pilots remain incomplete.
