@@ -88,6 +88,8 @@ class CORSMiddleware:
             response["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
             response["Access-Control-Allow-Headers"] = "Accept, Authorization, Content-Type, X-CSRFToken, X-Requested-With"
             response["Access-Control-Max-Age"] = "86400"
+            if getattr(settings, "CORE_REQUEST_ID_ENABLED", False):
+                response["Access-Control-Expose-Headers"] = "X-Request-ID"
             if getattr(settings, "CORS_ALLOW_CREDENTIALS", False):
                 response["Access-Control-Allow-Credentials"] = "true"
         return response

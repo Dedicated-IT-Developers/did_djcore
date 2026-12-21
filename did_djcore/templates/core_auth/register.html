@@ -6,6 +6,7 @@
 <form method="post">
     {% csrf_token %}
     {{ form.as_p }}
+    {{ registration_form.as_p }}
     <button type="submit">Register</button>
 </form>
 <p><a href="{% url 'core_auth:login' %}">Already have an account?</a></p>

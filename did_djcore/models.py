@@ -45,6 +45,8 @@ class APIKey(models.Model):
         if self.revoked_at is None:
             self.revoked_at = timezone.now()
             self.save(update_fields=["revoked_at"])
+            from .auth.audit import audit_on_commit
+            audit_on_commit("api_key_revoked", self.user_id, using=self._state.db or "default")
 
     class Meta:
         verbose_name = "API key"

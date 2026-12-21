@@ -1,10 +1,15 @@
 # DID-DJCore upgrade checklist
 
-Published stable version: `1.0.0` (`v1.0.0`, released 2026-12-07).
-Current branch review version: `1.1.0` (unpublished; no tag or release).
+Published baseline: `1.1.0` at `61f4e32a841bac297271beed9d8bdff6d8e3c1af`.
+Current branch: `feature/1.2.0-configuration-foundation`; uncommitted Phase 1-6
+work targets unreleased 1.2.0, metadata and published artifacts remain 1.1.0.
+Older phase/release entries are historical; see the current audit section at the end.
 
-This checklist reconciles the approved upgrade work with the current source
-and `DEVELOPMENT_HANDOFF.md`. “Implemented and tested” means there is local
+The table below records the prior 2026-12-13 checkpoint and is historical. The
+current audit and verification checklist is appended at the end. Current source,
+`DEVELOPMENT_HANDOFF.md`, and `ROADMAP.md` supersede dated historical rows. The
+whole-workspace scan still finds intentionally preserved historical reports and old
+ignored QA snapshots; fresh source examples and distribution archives are neutral. “Implemented and tested” means there is local
 automated evidence. “Implemented; deployment-dependent verification pending”
 means the package behavior is covered locally but the deployment/service
 boundary was not available. “Intentionally project-owned” identifies a
@@ -15,7 +20,7 @@ they make the remaining boundary clearer.
 
 | Requirement | Status | Evidence and remaining boundary |
 | --- | --- | --- |
-| Current 1.1.0 package and release state | Implemented and tested locally; unpublished | `pyproject.toml` and packaged entry points identify `1.1.0`; this branch is under review. No 1.1.0 tag, GitHub release, merge, deployment, or PyPI upload has occurred. |
+| Published 1.1.0 baseline | Published baseline; this branch remains uncommitted | The published commit/tag is `61f4e32a841bac297271beed9d8bdff6d8e3c1af`; working-tree metadata remains 1.1.0 while unreleased 1.2.0 candidate work is in progress. |
 | 1.1.0 review artifacts and installed contents | Implemented and tested locally; unpublished | Fresh wheel/sdist built from the final review commit at `/tmp/did-djcore-1.1.0-runner-review-20261213/`; strict Twine checks pass. Wheel/sdist contain migration 0003, templates, static files, API/session examples, and human/AI docs, with no bytecode, cache, or SQLite files. Artifact-aware docs checks: 11 passed, 0 skipped. Clean target install passed `pip check`; installed docs were located without importing DID-DJCore or Django settings; both examples passed Django checks, migrations, and WSGI/ASGI imports. Exact artifact sizes and SHA-256 hashes are recorded in PR #1. |
 | Independent public registration and activation-resend controls | Implemented, tested, and scope documented | `AUTH_PUBLIC_REGISTRATION_ENABLED` gates package session and API registration. `AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED` gates only the package browser/session resend form and does not affect consumer-defined API routes. API/hybrid consumers must implement their own endpoint, apply network plus normalized-identifier limits (shared Redis for multiple workers), and return a neutral response. `README-HYBRID.md`, `README-API.md`, `AI agent docs/AUTH-HYBRID.md`, and the authoritative configuration table describe these boundaries. |
 | Application-owned initial-password invitation | Implemented and tested on disposable PostgreSQL/MariaDB; production concurrency unverified | `send_initial_password_setup()` requires a saved, inactive user with an unusable password. Actions run [49113878357](https://github.com/Dedicated-IT-Developers/did_djcore/actions/runs/49113878357) passed the consumer-upgrade and two-worker invitation race on PostgreSQL 16.16/psycopg 3.3.9 and MariaDB 11.8.10/PyMySQL 1.2.4. Assertions require exactly one success, active user with expected password, consumed invitation, and exactly one matching success audit event. Each test drops only its generated database; Actions tears down its labeled service. Production database behavior, mysqlclient, and provider behavior remain unverified. |
@@ -23,7 +28,7 @@ they make the remaining boundary clearer.
 | Session/JWT hybrid workflow guidance | Implemented and documentation-checked | `README-HYBRID.md` and `AI agent docs/AUTH-HYBRID.md` describe the package's JWT-only API, session CSRF boundary, route controls, and project-owned authorization. Installed-wheel/example verification is recorded in the current handoff. |
 | Preserve package rename and original Django app/migration label | Implemented and tested | `did_djcore/migrations/`; `tests/test_consumer_upgrade.py` migrates a disposable old-package consumer and checks migration records. |
 | 1.1.0 migration and invitation concurrency on disposable PostgreSQL/MariaDB | Implemented and tested in GitHub Actions; production database migration remains unverified | Workflow run 49113878357 passed `tests/test_disposable_database_migration.py` on PostgreSQL 16.16/psycopg 3.3.9 and MariaDB 11.8.10/PyMySQL 1.2.4 (**1 passed, 1 deselected** per job). It covers legacy `origin/main` consumer upgrade, preserved hash and migration records, package tables, API login, and the two-worker one-success invitation race with final user/invitation/audit assertions. The earlier local Docker `ENOSPC` attempt is superseded for disposable CI coverage; existing-production-data migration remains unverified. |
-| Upgrade legacy consumer data, passwords, and auth behavior | Implemented and tested in disposable CI; production database migration remains unverified | The successful Actions run uses a uniquely generated database on a newly created service container, verifies the old password hash, migration records, package tables, and API login, then exercises invitation consumption. Each generated database is dropped in `finally`; GitHub tears down the labeled container. The separate DiD Official Website report remains user-reported: 61 passed on a fresh disposable MySQL DB with the wheel from `120eca0`; it does not verify an existing-data upgrade. |
+| Upgrade legacy consumer data, passwords, and auth behavior | Implemented and tested in disposable CI; production database migration remains unverified | The successful Actions run uses a uniquely generated database on a newly created service container, verifies the old password hash, migration records, package tables, and API login, then exercises invitation consumption. Each generated database is dropped in `finally`; GitHub tears down the labeled container. The separate a consumer website report remains user-reported: 61 passed on a fresh disposable MySQL DB with the wheel from `120eca0`; it does not verify an existing-data upgrade. |
 | `DATABASE_URL` precedence and connection options | Implemented and tested locally; production mysqlclient/provider compatibility pending | `settings/builder.py` parses SQLite/PostgreSQL/MySQL URLs; explicit `DB_*` values override URL components; PostgreSQL `sslmode`, MySQL CA/cert/key/charset, and connect timeout are mapped. Disposable PostgreSQL 16.16 with psycopg 3.3.9 and MariaDB 11.8.10 with PyMySQL shim exercised the paths. `mysqlclient` could not build because native development libraries were unavailable. |
 | Replace deprecated email settings with `MAILERS` | Implemented and tested | `did_djcore/settings/builder.py`, mailer regression test, and `tests/test_hosting_config.py`; no deprecation warnings in the local suite. |
 | Secure settings, HTTPS, cookies, HSTS, hosts, SMTP, and fail-closed Redis | Implemented and locally tested | `did_djcore/checks.py`, production settings subprocess check, and example `manage.py check --deploy` history. Provider secrets, TLS termination, and real service behavior remain unverified. |
@@ -54,7 +59,7 @@ they make the remaining boundary clearer.
 | PyPI-rendered README navigation | Implemented and tested locally; stable tag verification pending | Root README links are absolute and anchored to `v1.0.0`; regression coverage rejects relative links. Create `v1.0.0` only at the final reviewed commit, verify every GitHub target and the rendered PyPI links, then publish; the stable tag does not yet exist. |
 | Clean installed-doc discovery from PyPI | Implemented and tested | Installed the downloaded PyPI wheel outside the repository with production variables absent; `importlib.util.find_spec` located `guided_docs/START-HERE.md` and read version-matched docs without importing `did_djcore` or configuring Django. |
 | I See Queue consumer pilot compatibility | Consumer evidence positive; provider/runtime boundaries unverified | User-reported pilot: 93 tests passed and 5 skipped with Daphne excluded; SQLite migrations and legacy app label/migration graph passed; no confirmed package defect. MySQL/MariaDB, Redis, WebSockets, cPanel runtime, and Daphne/asyncio behavior remain unverified; the Windows Daphne hang reproduced with both old and new package environments. |
-| DiD Official Website MySQL consumer pilot | User-reported fresh-database integration; existing-data upgrade and production unverified | User reports the website ran the `1.1.0` wheel built from `120eca098773acb2c0ad50beee839fe0b8a86b63` against a fresh disposable MySQL test database: **61 passed, 0 skipped**; migration 0003 and the MySQL fresh-schema test passed. This is not an independently run package-suite result and does not verify an existing-data upgrade, package invitation concurrency, or production deployment. |
+| a consumer website MySQL consumer pilot | User-reported fresh-database integration; existing-data upgrade and production unverified | User reports the website ran the `1.1.0` wheel built from `120eca098773acb2c0ad50beee839fe0b8a86b63` against a fresh disposable MySQL test database: **61 passed, 0 skipped**; migration 0003 and the MySQL fresh-schema test passed. This is not an independently run package-suite result and does not verify an existing-data upgrade, package invitation concurrency, or production deployment. |
 | Redis cache versus Channels layer guidance | Implemented and documented | `HOSTING.md` now states `[redis]` supplies `django-redis` for Django cache/limiters, while Channels consumers must separately install/configure `channels` and `channels-redis`; they are not substitutes. |
 
 Current verification on branch `work` (reviewed 2026-12-13):
@@ -116,7 +121,7 @@ Current verification on branch `work` (reviewed 2026-12-13):
 - Production Redis, provider deployments, proxy/header sanitization, storage
   ACLs, mysqlclient production connectivity, and production database
   migrations remain unverified. No production endpoint was contacted.
-- DiD Official Website MySQL pilot (user-reported, not independently run by
+- a consumer website MySQL pilot (user-reported, not independently run by
   this package task): **61 passed, 0 skipped** with the 1.1.0 wheel built from
   `120eca098773acb2c0ad50beee839fe0b8a86b63`, using a fresh disposable MySQL
   test database. Migration 0003 and the MySQL-specific fresh-schema test
@@ -126,3 +131,154 @@ Current verification on branch `work` (reviewed 2026-12-13):
 | Disposable MySQL/PostgreSQL migration | Implemented and tested locally; production migration unverified | Fresh labeled `postgres:16` (16.16) and `mariadb:11` (11.8.10) containers passed the opt-in migration tests. No production or existing database was contacted. |
 
 No merge, deployment, or PyPI publication is part of this checkpoint.
+
+## Phase 1 foundation (unreleased)
+
+- [x] Separate local feature branch; main/v1.1.0 unchanged.
+- [x] Preserve valid environment names/defaults and process precedence.
+- [x] Add effective security diagnostics and explicit startup validation API.
+- [x] Document CORE_OVERRIDES scope, role redirects and profile import caching.
+- [x] Separate maintainer and bundled consumer documentation; remaining roadmap.
+- [x] Run tests, checks, migration consistency, lint and build verification.
+- [ ] Complete service-backed PostgreSQL/MySQL/Redis verification for release.
+- [ ] Run disposable consumer A and consumer B integrations before upgrades.
+- [ ] Complete future roadmap and authorized release versioning; not release-ready.
+
+## Phase 2 authentication extensions (unreleased)
+
+- [x] Preserve Phase 1 and original branch/main/tag; no consumer edits.
+- [x] Shared opt-in registration form with explicit safe scalar assignments.
+- [x] Account/profile rollback and sanitized unique-constraint failures.
+- [x] Credential-free transactional and post-commit completion events.
+- [x] Generic callback failures across session/API change/reset/setup.
+- [x] Opt-in username/email matching; collision and backend-order protection.
+- [x] Default-database extension guard before writes; raw POST filtering.
+- [x] Consumer guides, AI guides, configuration reference and examples updated.
+- [ ] Real Redis/PostgreSQL/MySQL tests (Docker engine unavailable locally).
+- [ ] Disposable consumer pilots and production-shaped deployment review.
+
+See DEVELOPMENT_HANDOFF.md for fresh Phase 2 verification, not Phase 1 results.
+No Phase 3 implementation, migration, dependency or published version change.
+
+### Phase 2 verification checkpoint
+
+- [x] 39 focused extension tests passed; full artifact-enabled suite: 141 passed.
+- [x] Django checks, migration consistency, Ruff and git diff --check passed.
+- [x] Fresh wheel/sdist, Twine, clean installation and bundled docs passed.
+- [x] Main/tag baseline unchanged; consumers untouched; no publish/push/merge/tag.
+- [ ] Six external Redis/database cases remain skipped (Docker daemon unavailable).
+
+Phase 2 is ready for review, not full 1.2.0 release readiness. Exact remaining
+release/service checks and resume context are in DEVELOPMENT_HANDOFF.md.
+
+## Phase 3 rate limiting (unreleased)
+
+- [x] Preserve Phase 1/2 working changes, main/tag, version and migrations.
+- [x] Bounded explicit durations; backward-compatible legacy package/DRF syntax.
+- [x] Independent opt-in first-attempt selectors; fixed/sliding defaults retained.
+- [x] Atomic Redis count/expiry/TTL; fail-closed production and private cache keys.
+- [x] Document DRF namespace reset and rate/mode-change rollout impacts.
+- [x] Session/JWT/shared-network tests and real Redis concurrency/expiry/outages.
+- [x] Four-process and 32-thread real Redis tests; no LocMem atomicity claim.
+- [x] Consumer/AI/maintainer guides, configuration, hosting, roadmap and handoff.
+- [x] Local parsing/cache benchmarks recorded with topology and limitations.
+- [x] Final full suite: 212 passed, 2 skipped (MySQL/PostgreSQL integration).
+- [x] Django checks, migration consistency, Ruff, diff check, wheel/sdist/Twine.
+- [x] Clean-target installed-wheel runtime and bundled-documentation verification.
+- [ ] Disposable MySQL/PostgreSQL checks (required Docker daemon unavailable).
+- [ ] Disposable consumer pilots and production/provider deployment review.
+- [ ] Remaining roadmap and authorized versioning/release verification.
+
+Phase 3 is ready for review, not full 1.2.0 release readiness. Real Redis was tested
+using an ephemeral WSL instance, superseding Phase 2's Redis availability limitation.
+See DEVELOPMENT_HANDOFF.md for commands, samples, compatibility impacts and gaps.
+
+## Phase 4 lifecycle (unreleased, complete for review)
+
+- [x] Preserve Phase 1-3 work, main/tag, package version and migration history.
+- [x] Opt-in consumer Boolean restrictions; middleware and JWT/session authenticators.
+- [x] Recovery allowlist, admin denial, refresh denial and hybrid CSRF preservation.
+- [x] Transactional completion clears state; validation/hook failures roll back.
+- [x] Password-invalidating revocation, deactivation/reactivation, API-key cancellation.
+- [x] Invitation credential binding prevents cancelled links reviving on re-invitation.
+- [x] Stale password-operation rejection and consistent user-before-key lock order.
+- [x] Configuration checks, consumer/AI/maintainer guides and service examples.
+- [x] Full suite with disposable Redis and artifacts: 225 passed, 2 skipped.
+- [x] Checks, migration consistency, Ruff, diff check, builds, Twine and clean install.
+- [ ] Real PostgreSQL/MySQL lock contention and migration integrations (Docker unavailable).
+- [ ] Consumer pilots, provider deployment review and remaining release gates.
+
+No Phase 5 implementation or release authorization implied. See handoff for exact
+credential guarantees and existing-token upgrade/rollback limitations.
+
+
+## Phase 5 logging and observability (unreleased)
+
+- [x] Preserve defaults, all prior work, version, migrations and consumer boundaries.
+- [x] Review lifecycle closure; add reactivation recovery/reissued invitation tests.
+- [x] Optional JSON console, private rotating file and standard external handlers.
+- [x] Optional trusted-peer request IDs, sync/async isolation and CORS exposure.
+- [x] Redaction before external handlers; best-effort failures; committed completion events.
+- [x] Session login, API-key/account and opt-in rate outcome events.
+- [x] DB audit and health endpoints evaluated/deferred with documented rationale.
+- [x] Consumer/AI/maintainer guides and manifest test-helper inclusion.
+- [x] Full suite: 252 passed/2 skipped; sdist: 251 passed/3 skipped; real Redis and installed-wheel checks.
+- [x] Final handoff outcomes and artifact/ref inspection.
+- [x] Dedicated disposable Redis shutdown was verified; unrelated services were left untouched.
+- [ ] Disposable PostgreSQL/MySQL concurrency, consumer pilots and provider review.
+
+No Phase 6 work or 1.2.0 release-readiness claim.
+
+
+## Phase 6 performance (local checks complete; external gates pending)
+
+- [x] Existing 18 benchmark rows verified; no rerun.
+- [x] Focused tests 2 passed; full artifact-enabled suite 254 passed, 2 DB skips.
+- [x] Django, migrations, Ruff, pip check, diff check.
+- [x] Fresh isolated wheel/sdist, strict Twine, package inspection and installed docs.
+- [ ] Final unpacked-sdist run including Phase 6 benchmark files.
+- [ ] PostgreSQL/MySQL concurrency/integration; Docker unavailable.
+- [ ] Redis process shutdown return/port verification.
+- [ ] Phase 7 disposable consumer A and consumer B pilot (not started).
+
+No optimization retained; no release authorization.
+
+
+## Current neutrality and documentation audit (2026-12-21)
+
+- [x] Preserve branch, baseline, 1.1.0 tag/artifacts, and existing Phase 1?6 work; no consumer checkout changed.
+- [x] Generalize shipped sample LMS/sample product/sample brand application examples and remove the branded metadata description; preserve `NOTICE` upstream attribution and DID-DJCore identity.
+- [x] Add consumer-facing released-vs-unreleased feature inventory and link from consumer/agent entry points.
+- [x] Correct stale ?under review? and ?release candidate? labels found in current entry/configuration guides.
+- [x] Scan source/docs/examples/tests/config/CI/filenames and fresh wheel/sdist for consumer names/domains; review historical exceptions. Old ignored installed/Phase 5 QA snapshots still contain prior copied artifacts and were preserved.
+- [x] Documentation checks 14 passed; full source suite 237 passed/21 skipped; exact final extracted-sdist suite 236 passed/22 skipped; final artifact docs checks 14 passed. Django check, migrations, Ruff, pip check, diff, build, strict Twine and installed-doc discovery passed.
+- [ ] Redis cleanup blocked: Windows endpoint timed out and WSL returned E_ACCESSDENIED; no process was stopped without identity confirmation.
+- [x] At the time of this neutrality audit, Phase 7 pilots had not started; see the later Phase 7 section below.
+
+
+## Phase 7 local candidate review (2026-12-21; incomplete)
+
+- [x] Preserve expected branch, baseline, published tag and source package version 1.1.0.
+- [x] Build clearly labelled, local-only `1.2.0rc0+phase7.local` wheel/sdist under ignored `.qa-artifacts-phase7`; strict Twine passed.
+- [x] Create sanitized disposable copies of consumer A and consumer B without `.git`, `.env`, virtualenvs, databases, media or backups; originals remained unchanged.
+- [x] Consumer B paired tag-built 1.1.0 and candidate settings/system checks, fresh SQLite migrations and `config.tests`: 8 passed under each artifact.
+- [x] Synthetic existing-data rehearsal: baseline 1.1.0 created a user, pending password-setup state and hashed API-key row; candidate migration reported no pending migrations and preserved all three on SQLite.
+- [x] Consumer A candidate settings inspection; with synthetic role settings, startup reached MySQL system checks. An unidentified 3306 responder rejected dummy credentials; no migration or database write was attempted.
+- [x] Current package suite after avoiding minute-boundary flakiness in one burst test: 233 passed, 25 skipped; Ruff, pip check and diff check passed.
+- [x] Fresh candidate wheel/sdist after final docs/test updates; strict Twine; archive neutrality/contents and installed-doc discovery checks.
+- [x] Exact extracted candidate sdist full suite: 236 passed, 22 skipped. Skips are unavailable external Redis/database integrations and checkout-dependent probes.
+- [ ] Disposable PostgreSQL/MySQL and dedicated Redis verification. Existing PostgreSQL/MariaDB CI and newly added Redis CI job run only on pull requests; neither ran for this unpushed candidate.
+- [ ] Full consumer A candidate tests/migrations/performance; current MySQL requirement blocks execution. Consumer B full session/JWT/hybrid and permission/revocation matrix remains incomplete; its synthetic SQLite migration rehearsal is not a production DB guarantee.
+- [ ] Consumer permission/role/revocation, shared-network Redis/rate, production logging/proxy and realistic performance comparisons.
+
+### Phase 7 CI safety follow-up (2026-12-21)
+
+- [x] Added `tests/disposable_services.py`: destructive integration tests require an explicit labelled Docker container and a loopback URL port mapped from that exact container; database admin and target URLs are both checked. Redis integration fixtures apply the same guard before cache clearing.
+- [x] Focused guard/integration command: 7 passed, 21 skipped. Skips were 19 Redis cases without `DID_DJCORE_REDIS_URL` and 2 DB cases without the explicit integration acknowledgement/service configuration.
+- [x] Workflow visually reviewed: PR-only, read-only contents permission, pinned action SHAs, isolated labelled PostgreSQL/MariaDB/Redis service containers, synthetic test credentials, no repository secrets, checkout credentials disabled.
+- [ ] Workflow YAML/action syntax parser unavailable locally; workflow not executed because candidate is unpushed and no PR was created. PostgreSQL, MariaDB and Redis service jobs remain unverified.
+- [x] Rebuilt local candidate after test-guard/documentation changes; strict Twine and documentation/archive tests passed (14 passed), archive neutrality scan 0 hits, 79 bundled guided-doc files in each artifact. Latest SHA256 values are in `DEVELOPMENT_HANDOFF.md`.
+- [x] Exact extracted-sdist suite after test-guard changes: 243 passed, 22 skipped; source suite: 240 passed, 25 skipped.
+
+Phase 7 is incomplete. 1.2.0 is not release-ready; no consumer pin, real DB,
+tag, release, commit, push or publication changed.

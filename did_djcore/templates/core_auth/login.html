@@ -2,7 +2,7 @@
 {% block title %}Sign in{% endblock %}
 {% block content %}
 <h1>Sign in</h1>
-<p class="muted">Use your email address and password.</p>
+<p class="muted">Enter your sign-in details.</p>
 <form method="post">
     {% csrf_token %}
     {{ form.as_p }}

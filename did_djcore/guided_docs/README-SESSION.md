@@ -665,3 +665,41 @@ or logout without a CSRF token is rejected. A protected customer page redirects
 anonymous users to login and denies an authenticated user with the wrong role.
 For production, run `py manage.py check --deploy` after configuring real
 database, Redis, SMTP, HTTPS, and proxy values.
+
+## Opt-in authentication extensions (unreleased Phase 2)
+
+See [AUTH-EXTENSIONS.md](AUTH-EXTENSIONS.md) for CORE_REGISTRATION_FORM,
+CORE_PASSWORD_TRANSACTION_HOOKS, CORE_PASSWORD_COMMIT_HOOKS and
+CORE_AUTH_LOGIN_MODE. Defaults remain email login and no extensions. Session
+extra fields use registration- prefixes; API uses registration_fields JSON.
+Callbacks receive only event IDs, user IDs, operation and database alias.
+No general forced-password-change or broad revocation service is included.
+
+## Unreleased Phase 3 rate windows
+
+See [Rate limiting](RATE-LIMITING.md) for explicit durations, independent package
+and DRF window selectors, shared-network examples, fail-closed Redis requirements
+and the DRF HMAC-key upgrade/reset notice. Fixed package windows and sliding DRF
+windows remain defaults. Never assume stock DRF parses `5/10m`.
+
+## Unreleased Phase 4 lifecycle
+
+See [Account lifecycle](LIFECYCLE.md) for CORE_ACCOUNT_LIFECYCLE_ENABLED (false),
+CORE_PASSWORD_CHANGE_FIELD (empty), transactional restriction clearing, supported
+authentication classes, destructive credential revocation and recovery. Existing
+activation/setup links must be reissued when opting in. No package migration.
+
+
+## Phase 5 logging and correlation (unreleased)
+
+See [logging and observability](LOGGING.md) for CORE_LOG_FORMAT (text default),
+CORE_REQUEST_ID_ENABLED (false), CORE_RATE_LIMIT_LOG_EVENTS (false), and optional
+CORE_LOG_FILE / CORE_LOG_MAX_BYTES / CORE_LOG_BACKUP_COUNT. Existing console/security
+JSON defaults remain. Correlation runs before proxy normalization; never trust
+forwarded client IDs unless the trusted upstream overwrites them. File rotation is
+single-process only. Package audit is best effort, credential-redacted and does not
+write an audit database. Health endpoints and durable DB audit storage are deferred.
+
+
+See [performance methodology](PERFORMANCE.md) before tuning. No security-state cache,
+new consumer setting or reduced hashing/rate-limit/audit guarantee is introduced.

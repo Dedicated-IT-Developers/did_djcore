@@ -33,6 +33,7 @@ def _valid_scopes(scopes) -> list[str]:
     return result
 
 
+@transaction.atomic
 def create_api_key(*, user, name: str, scopes=(), expires_at: datetime | None = None) -> tuple[APIKey, str]:
     """Create a key and return its one-time plaintext credential with the row."""
     if not getattr(user, "is_authenticated", False) or not getattr(user, "pk", None):
@@ -42,6 +43,12 @@ def create_api_key(*, user, name: str, scopes=(), expires_at: datetime | None = 
     if expires_at is not None and (timezone.is_naive(expires_at) or expires_at <= timezone.now()):
         raise ValueError("API key expiration must be a future timezone-aware datetime.")
 
+    from .lifecycle import enabled, restricted, _guard
+    if enabled():
+        _guard(user)
+        user = type(user).objects.select_for_update().get(pk=user.pk)
+        if not user.is_active or restricted(user):
+            raise ValueError("Account is not eligible for API keys.")
     identifier = secrets.token_urlsafe(12)
     secret = secrets.token_urlsafe(32)
     key = APIKey.objects.create(
@@ -52,12 +59,18 @@ def create_api_key(*, user, name: str, scopes=(), expires_at: datetime | None = 
         scopes=_valid_scopes(scopes),
         expires_at=expires_at,
     )
+    from .audit import audit_on_commit
+    audit_on_commit("api_key_created", user.pk, using=key._state.db or "default")
     return key, f"ck_live_{identifier}.{secret}"
 
 
 @transaction.atomic
 def rotate_api_key(api_key: APIKey, *, name: str | None = None, expires_at: datetime | None = None) -> tuple[APIKey, str]:
     """Revoke an existing key and issue a replacement with the same owner/scopes."""
+    from .lifecycle import enabled, _guard
+    if enabled():
+        _guard(api_key.user)
+        type(api_key.user).objects.select_for_update().get(pk=api_key.user_id)
     current = APIKey.objects.select_for_update().get(pk=api_key.pk)
     if not current.is_active:
         raise ValueError("Only an active API key can be rotated.")
@@ -101,6 +114,9 @@ class APIKeyAuthentication(BaseAuthentication):
         if not hmac.compare_digest(candidate_hash, key.secret_hash) or not key.is_active:
             raise AuthenticationFailed(_GENERIC_FAILURE)
         if not getattr(key.user, "is_active", True):
+            raise AuthenticationFailed(_GENERIC_FAILURE)
+        from .lifecycle import restricted
+        if restricted(key.user):
             raise AuthenticationFailed(_GENERIC_FAILURE)
         now = timezone.now()
         APIKey.objects.filter(pk=key.pk).update(last_used_at=now)

@@ -175,3 +175,25 @@ production credentials, production database migrations, or the production
 If a command is interrupted, verify and remove only the named disposable
 container. The test itself drops its generated database; it never drops a
 database named by the caller.
+
+## Unreleased Phase 3 Redis operations
+
+See [Rate limiting](RATE-LIMITING.md) for atomic first-attempt windows, namespace
+rollout and accepted durations. Deploy a capacity-monitored, non-evicting Redis
+primary shared by workers; require DefaultClient and IGNORE_EXCEPTIONS=False.
+Allow EVAL/GET/SET/INCR/PTTL in the Redis ACL. Configure socket timeouts and alert
+on failures; do not disable rate limits to hide an outage. Redis failover/restart
+can lose counters; durable global admission guarantees are outside this feature.
+The existing fixed/sliding defaults and their operation counts remain documented.
+Test with disposable Redis only: integration tests clear their configured cache.
+
+
+## Phase 5 logging and correlation (unreleased)
+
+See [logging and observability](LOGGING.md) for CORE_LOG_FORMAT (text default),
+CORE_REQUEST_ID_ENABLED (false), CORE_RATE_LIMIT_LOG_EVENTS (false), and optional
+CORE_LOG_FILE / CORE_LOG_MAX_BYTES / CORE_LOG_BACKUP_COUNT. Existing console/security
+JSON defaults remain. Correlation runs before proxy normalization; never trust
+forwarded client IDs unless the trusted upstream overwrites them. File rotation is
+single-process only. Package audit is best effort, credential-redacted and does not
+write an audit database. Health endpoints and durable DB audit storage are deferred.

@@ -49,13 +49,10 @@ defaults and accepted environment values are authoritative only in
 `guided_docs/CONFIGURATION.md`; workflow guides contain contextual examples.
 
 The public documentation links in this `1.1.0` README are anchored to the
-future `v1.1.0` tag; that tag does not exist while this version is under
-review. The release order is: finalize and review the
-source commit, create `v1.1.0` at that exact commit, verify each versioned
-documentation link against the tag, build and inspect the distributions, and
-then verify the rendered PyPI README after upload. Publish the GitHub release
-and PyPI distribution only after the tag links resolve. Do not treat a
-successful local link check as evidence that the future tag already exists.
+published `v1.1.0` tag. This working tree contains unreleased 1.2.0 candidate
+changes; they do not alter the published tag or its artifacts. Use the installed
+package's version-matched guides, and do not treat this tree as a released 1.2.0
+package. Release preparation and publication require separate authorization.
 
 ## Optional auth URLs
 
@@ -86,3 +83,10 @@ DID-DJCore is derived from `django-project-core-settings` 1.0.4. See
 [NOTICE](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.1.0/NOTICE),
 [UPSTREAM_CHANGELOG.md](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.1.0/UPSTREAM_CHANGELOG.md),
 and [LICENSE](https://github.com/Dedicated-IT-Developers/did_djcore/blob/v1.1.0/LICENSE).
+
+## Documentation audiences (unreleased Phase 1)
+
+Package maintainers: start with docs/MAINTAINERS.md, root AGENTS.md and ROADMAP.md.
+Consumer developers: use the installed package's guided_docs/START-HERE.md and
+FOUNDATION.md supplement. Package version metadata remains 1.1.0 during this
+working-tree phase; these changes are not the published 1.1.0 artifacts.

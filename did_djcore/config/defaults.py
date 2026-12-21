@@ -16,6 +16,8 @@ DEFAULTS = {
         "ENABLE_REDIS": False,
         "ENABLE_RATE_LIMITING": True,
         "RATE_LIMIT_FAIL_CLOSED": True,
+        "RATE_LIMIT_WINDOW_MODE": "fixed",
+        "API_RATE_LIMIT_WINDOW_MODE": "sliding",
         "AUTH_USER_MODEL": "users.CustomUser",
         "LOGIN_URL": "/auth/login/",
         "LOGIN_REDIRECT_URL": "/dashboard/",

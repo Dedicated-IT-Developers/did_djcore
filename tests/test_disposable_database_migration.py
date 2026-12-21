@@ -18,6 +18,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 import pytest
+from tests.disposable_services import require_disposable_service
 
 
 pytestmark = pytest.mark.integration
@@ -37,24 +38,6 @@ def _url(name: str) -> str | None:
     if parsed.hostname not in {"localhost", "127.0.0.1", "::1"}:
         pytest.fail(f"{name} must point to localhost/127.0.0.1/::1 only")
     return value
-
-
-def _require_disposable_container(kind: str) -> None:
-    name = os.getenv(f"DID_DJCORE_DISPOSABLE_{kind.upper()}_CONTAINER")
-    if not name:
-        pytest.skip(
-            f"set DID_DJCORE_DISPOSABLE_{kind.upper()}_CONTAINER to the labeled temporary container"
-        )
-    inspected = subprocess.run(
-        ["docker", "inspect", "--format", "{{index .Config.Labels \"did-djcore.disposable\"}}", name],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if inspected.returncode != 0 or inspected.stdout.strip() != "true":
-        pytest.fail(
-            f"refusing database test: {name!r} is not a running container labeled did-djcore.disposable=true"
-        )
 
 
 def _driver(kind: str):
@@ -223,7 +206,8 @@ def test_old_consumer_upgrades_on_disposable_server_database(tmp_path, kind, url
     consumer_root = tmp_path / "consumer"
     archive = tmp_path / "old-package.tar"
 
-    _require_disposable_container(kind)
+    require_disposable_service(kind, admin_url)
+    require_disposable_service(kind, target_template)
     _driver(kind)
     try:
         _create_database(kind, admin_url, database)

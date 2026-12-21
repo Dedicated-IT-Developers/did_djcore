@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import os
 import re
@@ -17,6 +17,14 @@ from did_djcore.config.defaults import copy_defaults
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "did_djcore" / "guided_docs"
 REQUIRED_DOCS = {
+    "FEATURE-INVENTORY.md",
+    "PERFORMANCE.md",
+    "LOGGING.md",
+    "LIFECYCLE.md",
+    "examples/lifecycle.py",
+    "RATE-LIMITING.md",
+    "AUTH-EXTENSIONS.md",
+    "FOUNDATION.md",
     "START-HERE.md",
     "README.md",
     "README-API.md",
@@ -56,7 +64,7 @@ def test_pypi_readme_links_are_absolute_and_release_scoped():
     assert f"{expected_prefix}did_djcore/guided_docs/START-HERE.md" in links
     assert f"{expected_prefix}did_djcore/guided_docs/README-HYBRID.md" in links
     assert f"{expected_prefix}LICENSE" in links
-    assert "anchored to the\nfuture `v1.1.0` tag" in readme
+    assert "anchored to the\npublished `v1.1.0` tag" in readme
 
 
 def test_package_version_matches_human_and_agent_entry_points():
@@ -64,9 +72,10 @@ def test_package_version_matches_human_and_agent_entry_points():
     start = (DOCS / "START-HERE.md").read_text(encoding="utf-8")
     agent_index = (DOCS / "AI agent docs" / "INDEX.md").read_text(encoding="utf-8")
     version = metadata["project"]["version"]
-    assert version == "1.1.0"
-    assert f"DID-DJCore {version}" in start
-    assert f"Package version is {version}" in agent_index
+    assert version in {"1.1.0", "1.2.0rc0+phase7.local"}
+    assert "DID-DJCore 1.1.0 baseline" in start
+    assert "unreleased 1.2.0" in start
+    assert "Published package baseline is 1.1.0" in agent_index
 
 
 def test_legacy_agent_paths_are_not_current_references():
@@ -168,10 +177,63 @@ def test_built_distribution_contains_required_documentation():
     assert wheels and sdists
     wheel_names = set(zipfile.ZipFile(wheels[-1]).namelist())
     sdist_names = set(tarfile.open(sdists[-1], "r:gz").getnames())
+    for helper in (
+        "tests/settings.py",
+        "tests/lifecycle_urls.py",
+        "tests/username_consumer.py",
+        "tests/disposable_services.py",
+        "tests/test_disposable_service_guards.py",
+        "tests/test_observability.py",
+    ):
+        assert any(name.endswith("/" + helper) for name in sdist_names)
+    for name in wheel_names | sdist_names:
+        parts = Path(name).parts
+        assert not any(part in {".git", ".venv-phase1", "__pycache__", ".pytest_cache"} for part in parts)
+        assert not name.endswith((".pyc", ".sqlite3", "/.env", ".log"))
     for relative in REQUIRED_DOCS:
         package_path = f"did_djcore/guided_docs/{relative}"
         assert package_path in wheel_names
         assert any(name.endswith(package_path) for name in sdist_names)
+
+
+def test_shipped_examples_and_metadata_are_consumer_neutral():
+    metadata = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    assert "Confi" + "Red" not in metadata["project"]["description"]
+    sample = DOCS / "examples" / "example_app-integration"
+    assert sample.is_dir()
+    assert "example.com" in (sample / ".env.production.example").read_text(encoding="utf-8")
+    assert "example_app" in (sample / ".env.example").read_text(encoding="utf-8")
+    assert not any("CL" + "MS" in path.name or "Check" + "Mate" in path.name for path in DOCS.rglob("*"))
+
+
+def test_built_archives_have_no_consumer_sample_names_and_exclude_local_handoff():
+    distribution_dir = os.getenv("DID_DJCORE_DIST_DIR")
+    if not distribution_dir:
+        pytest.skip("set DID_DJCORE_DIST_DIR after building wheel and sdist")
+    dist = Path(distribution_dir)
+    tokens = ["DiD " + "Official", "did-" + "official", "did_" + "official", "LR" + "MS", "CL" + "MS", "Check" + "Mate", "Confi" + "red", "Confi" + "Red", "check" + "mate.conf" + "ired", "cl" + "ms"]
+    needles = re.compile("|".join(re.escape(token) for token in tokens), re.I)
+    for archive in [*dist.glob("did_djcore-*.whl"), *dist.glob("did_djcore-*.tar.gz")]:
+        if archive.suffix == ".whl":
+            with zipfile.ZipFile(archive) as handle:
+                files = [(name, handle.read(name)) for name in handle.namelist()]
+        else:
+            with tarfile.open(archive, "r:gz") as handle:
+                files = [(member.name, handle.extractfile(member).read()) for member in handle.getmembers() if member.isfile()]
+        assert not any(needles.search(name) for name, _ in files)
+        assert not any(needles.search(data.decode("utf-8")) for _, data in files if _is_utf8(data))
+        if archive.suffix != ".whl":
+            names = {name for name, _ in files}
+            assert any(name.endswith("/docs/MAINTAINERS.md") for name in names)
+            assert not any(name.endswith("/DEVELOPMENT_HANDOFF.md") or name.endswith("/DEVELOPMENT_CHECKLIST.md") for name in names)
+
+
+def _is_utf8(data: bytes) -> bool:
+    try:
+        data.decode("utf-8")
+        return True
+    except UnicodeDecodeError:
+        return False
 
 
 def test_clean_wheel_discovers_docs_without_importing_package(tmp_path):
@@ -203,4 +265,43 @@ def test_clean_wheel_discovers_docs_without_importing_package(tmp_path):
         capture_output=True,
         text=True,
     )
-    assert result.stdout.strip().endswith("guided_docs/START-HERE.md")
+    assert result.stdout.strip().replace(chr(92), "/").endswith("guided_docs/START-HERE.md")
+
+
+def test_clean_wheel_rate_extension_runtime(tmp_path):
+    wheel_path = os.getenv("DID_DJCORE_WHEEL_PATH")
+    if not wheel_path:
+        pytest.skip("set DID_DJCORE_WHEEL_PATH to test installed rate extensions")
+    target = tmp_path / "installed"
+    subprocess.run([sys.executable, "-m", "pip", "install", "--no-index", "--no-deps",
+                    "--target", str(target), wheel_path], check=True, capture_output=True, text=True)
+    environment = {**os.environ, "PYTHONPATH": str(target), "DJANGO_ENV": "test",
+                   "DJANGO_BASE_DIR": str(tmp_path), "CORE_ENABLE_REDIS": "false",
+                   "CORE_REDIS_REQUIRED": "false", "CORE_RATE_LIMIT_WINDOW_MODE": "fixed",
+                   "API_RATE_LIMIT_WINDOW_MODE": "sliding", "CORE_ENABLE_API": "false",
+                   "CORE_REQUEST_ID_ENABLED": "true", "CORE_LOG_FORMAT": "json"}
+    code = """
+import sys
+from pathlib import Path
+import did_djcore
+from django.conf import settings
+settings.configure(CORE_CONFIG={'CORE': {}}, SECRET_KEY='installed-test-secret',
+                   CACHES={'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}})
+from did_djcore.auth.rate_limit import consume, parse_rate, parse_api_rate
+assert Path(did_djcore.__file__).is_relative_to(Path(sys.argv[1]))
+assert parse_rate('5/10m') == (5, 600)
+assert parse_api_rate('5/min') == (5, 60)
+assert consume('installed-smoke', '1/10m')[0]
+assert not consume('installed-smoke', '1/10m')[0]
+assert 'django_redis' not in sys.modules
+from django.http import HttpResponse
+from django.test import RequestFactory
+from did_djcore.observability import RequestIDMiddleware, request_id_context, valid_request_id
+response = RequestIDMiddleware(lambda request: HttpResponse())(RequestFactory().get('/'))
+assert valid_request_id(response['X-Request-ID'])
+assert request_id_context.get() is None
+assert did_djcore.LOGGING['handlers']['console']['formatter'] == 'security'
+assert (Path(did_djcore.__file__).parent / 'guided_docs' / 'RATE-LIMITING.md').is_file()
+"""
+    subprocess.run([sys.executable, "-c", code, str(target)], cwd=tmp_path,
+                   env=environment, check=True, capture_output=True, text=True)

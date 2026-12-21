@@ -8,11 +8,15 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
 from django.utils.encoding import force_bytes, force_str
-from django.db import transaction
+from django.db import transaction, IntegrityError
+from django.core.exceptions import ValidationError
+
+from .extensions import apply_registration_fields, password_completed, prepare_password_hooks
+from .lifecycle import enabled as lifecycle_enabled, lock_password_user
 from hashlib import sha256
 from urllib.parse import urlsplit
 
-from .audit import audit
+from .audit import audit, audit_on_commit
 from .config import (
     core_config,
     default_role,
@@ -65,12 +69,13 @@ def _new_user(*, email: str, first_name: str, last_name: str):
 @transaction.atomic
 def register_user(
     *, request, email: str, password: str, first_name: str, last_name: str,
-    registration_role=None,
+    registration_role=None, registration_fields=None,
 ):
     user_model = get_user_model()
     email = email.strip().lower()
 
     provisional_user = _new_user(email=email, first_name=first_name, last_name=last_name)
+    extension = apply_registration_fields(provisional_user, registration_fields)
     validate_password(password, provisional_user)
 
     if user_model.objects.filter(email__iexact=email).exists():
@@ -80,12 +85,18 @@ def register_user(
     user = provisional_user
     _set_registration_role(user, registration_role)
     user.set_password(password)
-    user.save()
-    PendingActivation.objects.create(user=user)
+    try:
+        with transaction.atomic():
+            user.save()
+            PendingActivation.objects.create(user=user)
+            if extension is not None:
+                extension.save_profile(user=user)
+    except IntegrityError:
+        raise ValidationError("Registration could not be completed.") from None
 
     uid, token = make_activation_token(user)
     send_activation_email(request, user, uid, token)
-    audit("register_success", request, user)
+    audit_on_commit("register_success", user.pk, using=user._state.db or "default", request=request)
     return user
 
 
@@ -98,14 +109,14 @@ def activate_user(*, request, uidb64: str, token: str):
     from .config import core_config
 
     max_age = int(core_config("CORE.AUTH_VERIFY_HOURS", 24) * 3600)
-    user = resolve_activation_token(uidb64, token, max_age=max_age)
+    user = resolve_activation_token(uidb64, token, max_age=max_age, for_update=lifecycle_enabled())
     if user is None:
         return None
 
     user.is_active = True
     user.save(update_fields=["is_active"])
     PendingActivation.objects.filter(user_id=user.pk).delete()
-    audit("account_activate_success", request, user)
+    audit_on_commit("account_activate_success", user.pk, using=user._state.db or "default", request=request)
     return user
 
 
@@ -162,29 +173,39 @@ def request_password_reset(*, request, email: str):
     return user
 
 
+@transaction.atomic
 def confirm_password_reset(*, request, uidb64: str, token: str, password: str):
     user_model = get_user_model()
     try:
         uid = force_str(urlsafe_base64_decode(uidb64))
-        user = user_model.objects.get(pk=uid)
+        query = user_model.objects.select_for_update() if lifecycle_enabled() else user_model.objects
+        user = query.get(pk=uid)
     except (ValueError, TypeError, OverflowError, user_model.DoesNotExist):
         return None
 
+    if lifecycle_enabled() and not user.is_active:
+        return None
     if not default_token_generator.check_token(user, token):
         return None
 
+    prepare_password_hooks(user)
     validate_password(password, user)
     user.set_password(password)
     user.save(update_fields=["password"])
-    audit("password_reset_completed", request, user)
+    password_completed(user, "reset")
+    audit_on_commit("password_reset_completed", user.pk, using=user._state.db or "default", request=request)
     return user
 
 
+@transaction.atomic
 def change_password(*, request, user, password):
+    user = lock_password_user(user)
+    prepare_password_hooks(user)
     validate_password(password, user)
     user.set_password(password)
     user.save(update_fields=["password"])
-    audit("password_change_success", request, user)
+    password_completed(user, "change")
+    audit_on_commit("password_change_success", user.pk, using=user._state.db or "default", request=request)
     return user
 
 
@@ -237,12 +258,14 @@ def complete_initial_password_setup(*, request, uidb64: str, token: str, passwor
     except PendingActivation.DoesNotExist:
         return None
 
+    prepare_password_hooks(user)
     validate_password(password, user)
     user.set_password(password)
     user.is_active = True
     user.save(update_fields=["password", "is_active"])
     pending.delete()
-    audit("initial_password_setup_completed", request, user)
+    password_completed(user, "setup")
+    audit_on_commit("initial_password_setup_completed", user.pk, using=user._state.db or "default", request=request)
     return user
 
 

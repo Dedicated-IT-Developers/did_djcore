@@ -1,6 +1,6 @@
 # DID-DJCore Changelog
 
-## 1.1.0 (under review, unpublished)
+## 1.1.0 (published)
 
 - Adds separate environment controls for public registration and activation
   resend, preserving compatibility defaults while allowing projects to hide
@@ -15,7 +15,7 @@
   audit paths; regression tests cover each route family.
 - Adds hybrid session/JWT integration guidance and aligns the installed
   human and AI-agent manuals with the 1.1.0 implementation.
-- The DiD Official Website consumer team reports using the 1.1.0 wheel built
+- A consumer team reported using the 1.1.0 wheel built
   from `120eca098773acb2c0ad50beee839fe0b8a86b63` against a fresh disposable
   MySQL test database: **61 passed, 0 skipped**, including migration 0003 and
   the MySQL fresh-schema test. This user-reported result does not verify an
@@ -58,8 +58,6 @@
   local prerequisites, test commands, CI behavior, and the cleanup boundary.
 - mysqlclient production connectivity and all real provider deployment,
   proxy, storage ACL, and production Redis behavior remain unverified.
-- This is an unpublished review version. No 1.1.0 tag, GitHub release, merge,
-  deployment, or PyPI upload is part of this work.
 
 ## 1.0.0 (stable release, published 2026-12-07)
 
@@ -119,7 +117,7 @@
 
 These notes record verification and release planning at the time they were
 written. Stable `1.0.0` was subsequently published on 2026-12-07; current
-unpublished work is summarized under `1.1.0` above.
+the `1.1.0` review notes above are historical; the published 1.1.0 release followed.
 
 - Fix PyPI README navigation by using absolute links anchored to the pending
   `v1.0.0rc2` documentation tag. The release process must verify that the RC2
@@ -175,5 +173,5 @@ unpublished work is summarized under `1.1.0` above.
 - Renamed the Python package to `did_djcore` and the distribution to `did-djcore`.
 - Bundled guided documentation and runnable samples in the installed package.
 - Preserved the original Django app label and migration history for database compatibility.
-- Added consistent API, session, and CLMS environment examples.
+- Added consistent API, session, and generic application environment examples.
 - Added support for the narrower CSP `wasm-unsafe-eval` keyword.

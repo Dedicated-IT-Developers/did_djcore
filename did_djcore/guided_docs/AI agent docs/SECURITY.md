@@ -286,3 +286,27 @@ Before considering a feature complete:
 - [ ] Secrets remain outside source code.
 - [ ] Redis configuration remains consistent.
 - [ ] Error responses do not leak internals.
+
+## Unreleased Phase 3 rate-limit contract
+
+Read [Rate limiting](../RATE-LIMITING.md) before configuring explicit durations
+or first-attempt windows. Defaults remain package fixed / DRF sliding; package
+DRF parsers differ from stock DRF. Document the DRF HMAC namespace budget reset.
+Require disposable real Redis tests for concurrency claims, preserve production
+fail-closed behavior, and keep shared-IP and identifier budgets separate.
+
+## Phase 4 integration
+
+Read [Account lifecycle](../LIFECYCLE.md). Opt-in only; authorize service callers,
+keep primary DB reads/password-aware JWT and lifecycle session/JWT authenticators,
+audit per-view overrides, reissue legacy invitations, and run Django checks.
+Revocation invalidates the password and requires new recovery. No consumer edits
+or upgrades are implied. Do not claim stateless JWT or in-flight revocation.
+
+
+Phase 5 consumers: read [logging/correlation](../LOGGING.md). Preserve default text
+console and security JSON; request IDs and file logging are opt-in. Do not log
+credentials/bodies or add DB audit writes. Respect original socket-peer boundaries,
+private log ACLs and single-process rotation limits. Review custom access logs and
+external handlers independently; package redaction does not sanitize arbitrary app
+messages. No new health endpoint or mandatory exporter is provided.

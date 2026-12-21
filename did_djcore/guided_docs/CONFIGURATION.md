@@ -56,7 +56,7 @@ is not the current working directory.
 | `AUTH_VERIFY_HOURS` | `24` | positive hours | Activation and initial-password invitation token window. |
 | `AUTH_PUBLIC_REGISTRATION_ENABLED` | `true` | boolean | Enables package session and API public registration routes; `false` returns 404. Does not disable trusted server-side service calls. |
 | `AUTH_PUBLIC_ACTIVATION_RESEND_ENABLED` | `true` | boolean | Enables only the package session activation-resend form; `false` returns 404 there. It does not gate application-defined endpoints. No package API resend route is provided; API/hybrid consumers must implement and secure their own endpoint. |
-| `AUTH_INVITATION_NETWORK_RATE` | `100/m` | fixed-window rate (`N/s`, `N/m`, `N/h`, `N/d`) | Session initial-password setup budget shared by one client IP. The API additionally applies `API_PUBLIC_RATE` by IP. |
+| `AUTH_INVITATION_NETWORK_RATE` | `100/m` | package rate (`N/m`, `N/10m`; default fixed window) | Session initial-password setup budget shared by one client IP. The API additionally applies `API_PUBLIC_RATE` by IP. |
 | `AUTH_RESET_SECONDS` | `3600` | positive seconds | Password-reset token window. |
 | `PASSWORD_MIN_LENGTH` | `12` | positive integer | Consumer password minimum. |
 | `JWT_ACCESS_MINUTES`, `JWT_REFRESH_DAYS`, `JWT_ALGORITHM` | `15`, `1`, `HS256` | positive values / supported algorithm | JWT lifetimes and signing algorithm. |
@@ -92,7 +92,7 @@ API_REGISTER_RATE=5/min
 API_RESET_RATE=5/min
 ```
 
-`AUTH_*_RATE` values are package fixed-window budgets. The login and
+`AUTH_*_RATE` values are package budgets, using fixed windows by default. The login and
 registration network budgets are shared by users behind one source IP. The
 identifier budgets apply to a normalized email across IPs, limiting repeated
 password-guessing attempts even when the source changes. API login and
@@ -153,7 +153,7 @@ database drivers. For production PostgreSQL install `psycopg`/`psycopg[binary]`;
 for Django's MySQL/MariaDB backend install `mysqlclient`, which supplies the
 `MySQLdb` module. PyMySQL is used only by the disposable test through a
 temporary consumer-local compatibility shim and is not the production-driver
-claim. This release candidate verified PostgreSQL with psycopg and MariaDB
+claim. Prior disposable package checks verified PostgreSQL with psycopg and MariaDB
 with PyMySQL; `mysqlclient` could not build in the test environment because
 native MariaDB/MySQL development libraries and pkg-config entries were absent.
 Provider TLS compatibility still requires testing in the target environment.
@@ -239,3 +239,53 @@ it only for a known deployment, retain identifier limits, monitor Redis and
 application capacity, and tune the values to the actual traffic and abuse
 model. The repository's classroom test proves local behavior; it is not a
 capacity guarantee for a provider deployment.
+
+## Effective overrides and Phase 1 validation
+
+See [FOUNDATION.md](FOUNDATION.md) for AUTH_ROLE_REDIRECTS syntax and precedence, CORE_OVERRIDES scope, production secret migration and supported public APIs.
+
+## Opt-in authentication extensions (unreleased Phase 2)
+
+See [AUTH-EXTENSIONS.md](AUTH-EXTENSIONS.md) for CORE_REGISTRATION_FORM,
+CORE_PASSWORD_TRANSACTION_HOOKS, CORE_PASSWORD_COMMIT_HOOKS and
+CORE_AUTH_LOGIN_MODE. Defaults remain email login and no extensions. Session
+extra fields use registration- prefixes; API uses registration_fields JSON.
+Callbacks receive only event IDs, user IDs, operation and database alias.
+No general forced-password-change or broad revocation service is included.
+
+## Unreleased Phase 3 configuration additions
+
+| Environment variable | Default | Values / behavior |
+|---|---|---|
+| CORE_RATE_LIMIT_WINDOW_MODE | fixed | fixed or first_attempt; package counters in session and API flows |
+| API_RATE_LIMIT_WINDOW_MODE | sliding | sliding or first_attempt; DID-DJCore DRF throttles only |
+
+Explicit durations such as `5/10m`, `20/5m`, `100/30s` are supported by package
+AUTH rates and package API throttle rates. Count: 1..2147483647; duration: 1s..365d.
+Legacy API `10/min` remains supported. First-attempt mode requires django-redis
+DefaultClient with exceptions enabled, normally CORE_ENABLE_REDIS=true and
+CORE_REDIS_REQUIRED=true. No new fail-open env setting is provided.
+See [Rate limiting](RATE-LIMITING.md) for startup/override checks, exact syntax,
+Retry-After, namespace/privacy compatibility and school/public-site examples.
+
+## Unreleased Phase 4 lifecycle
+
+See [Account lifecycle](LIFECYCLE.md) for CORE_ACCOUNT_LIFECYCLE_ENABLED (false),
+CORE_PASSWORD_CHANGE_FIELD (empty), transactional restriction clearing, supported
+authentication classes, destructive credential revocation and recovery. Existing
+activation/setup links must be reissued when opting in. No package migration.
+
+
+## Phase 5 logging and correlation (unreleased)
+
+See [logging and observability](LOGGING.md) for CORE_LOG_FORMAT (text default),
+CORE_REQUEST_ID_ENABLED (false), CORE_RATE_LIMIT_LOG_EVENTS (false), and optional
+CORE_LOG_FILE / CORE_LOG_MAX_BYTES / CORE_LOG_BACKUP_COUNT. Existing console/security
+JSON defaults remain. Correlation runs before proxy normalization; never trust
+forwarded client IDs unless the trusted upstream overwrites them. File rotation is
+single-process only. Package audit is best effort, credential-redacted and does not
+write an audit database. Health endpoints and durable DB audit storage are deferred.
+
+
+See [performance methodology](PERFORMANCE.md) before tuning. No security-state cache,
+new consumer setting or reduced hashing/rate-limit/audit guarantee is introduced.
